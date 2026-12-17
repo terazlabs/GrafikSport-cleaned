@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f2; --card: #ffffff; --ink: #1b1f1d; --muted: #5d6661; --line: #d9ddd9;
+  --accent: #1d6b55; --on-accent: #ffffff; --chip: #eef1ee;
+  --built-bg: #e3f2ea; --built-ink: #17583f;
+  --partial-bg: #fbefd5; --partial-ink: #7a5300;
+  --planned-bg: #ececec; --planned-ink: #4b4f4d;
+  --unknown-bg: #ebeaf6; --unknown-ink: #3f3a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2e3530;
+    --accent: #4fb596; --on-accent: #0f1512; --chip: #232a26;
+    --built-bg: #173a2c; --built-ink: #9fe0c4;
+    --partial-bg: #3d3014; --partial-ink: #f0cd7a;
+    --planned-bg: #2a2e2c; --planned-ink: #c4cbc7;
+    --unknown-bg: #29264a; --unknown-ink: #c3bdf5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2e3530;
+  --accent: #4fb596; --on-accent: #0f1512; --chip: #232a26;
+  --built-bg: #173a2c; --built-ink: #9fe0c4;
+  --partial-bg: #3d3014; --partial-ink: #f0cd7a;
+  --planned-bg: #2a2e2c; --planned-ink: #c4cbc7;
+  --unknown-bg: #29264a; --unknown-ink: #c3bdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+header { padding-bottom: 8px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 18px; line-height: 1.3; margin: 0; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
+.meta, .muted { color: var(--muted); font-size: 14px; margin: 0; }
+.controls { display: grid; gap: 12px; margin: 16px 0 8px; }
+input[type="search"], select {
+  font: inherit; width: 100%; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit; min-height: 44px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#count { margin: 8px 0 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.card[hidden] { display: none; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 4px; color: var(--ink); background: var(--chip); }
+.tag.built { background: var(--built-bg); color: var(--built-ink); }
+.tag.partial { background: var(--partial-bg); color: var(--partial-ink); }
+.tag.planned { background: var(--planned-bg); color: var(--planned-ink); }
+.tag.unknown { background: var(--unknown-bg); color: var(--unknown-ink); }
+.check {
+  display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 4px;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.check.no { color: var(--partial-ink); border-color: var(--partial-ink); }
+#excluded { margin-top: 32px; }
+#excluded h2 { margin-bottom: 4px; }
+.excluded-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.excluded-list li {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 16px; overflow-wrap: anywhere;
+}
+.excluded-list strong { display: block; }
+.goal { margin: 0; }
+.diagram {
+  overflow-x: auto; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px; background: var(--page); max-width: 100%;
+}
+.diagram svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.diagram svg { max-width: none !important; }
+.diagram-error { color: var(--partial-ink); margin: 0; }
+.card-foot { display: flex; justify-content: flex-end; }
+.ghost {
+  font: inherit; min-height: 44px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+details { font-size: 15px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+details ul { margin: 0 0 8px; padding-left: 20px; }
+details li { overflow-wrap: anywhere; }
+section.block { margin-bottom: 4px; }
+dialog {
+  width: min(96vw, 1200px); max-height: 92vh; padding: 16px; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+dialog .diagram { max-height: 74vh; }
+dialog .diagram svg { min-width: 900px; }
+#zoom-count { margin-right: auto; }
+#none { color: var(--muted); }
+.shots { display: grid; gap: 6px; }
+.shots-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.shots-head h3 { margin: 0; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.thumb {
+  flex: 0 0 auto; width: 96px; display: grid; gap: 4px; align-content: start; padding: 0;
+  font: inherit; font-size: 12px; line-height: 1.3; text-align: left; color: var(--muted);
+  background: none; border: 0; cursor: zoom-in; scroll-snap-align: start;
+}
+.thumb img {
+  display: block; width: 96px; height: 192px; object-fit: cover; object-position: top;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--page);
+}
+.thumb span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.thumb:hover img { border-color: var(--accent); }
+.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.diagram g.node.has-shot { cursor: zoom-in; }
+.diagram g.node.has-shot > :is(rect, polygon, circle, ellipse, path),
+.diagram g.node.has-shot > g:first-child > path { stroke: var(--accent) !important; stroke-width: 3px !important; }
+.diagram g.node.has-shot:focus { outline: none; }
+.diagram g.node.has-shot:focus-visible > :is(rect, polygon, circle, ellipse, path),
+.diagram g.node.has-shot:focus-visible > g:first-child > path { stroke-width: 5px !important; }
+figure.shot { margin: 0; display: grid; gap: 8px; justify-items: center; }
+figure.shot img {
+  display: block; max-width: 100%; max-height: 74vh; width: auto; height: auto;
+  border: 1px solid var(--line); border-radius: 10px;
+}
+figure.shot figcaption { font-size: 15px; text-align: center; max-width: 60ch; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p class="meta" id="meta"></p>
+  <p class="meta" id="legend" hidden></p>
+  <p class="meta" id="screens-meta" hidden></p>
+</header>
+<main>
+  <div class="controls">
+    <input type="search" id="query">
+    <div class="chips" id="personas"></div>
+    <select id="status"></select>
+  </div>
+  <p class="meta" id="count"></p>
+  <section class="grid" id="grid"></section>
+  <p id="none" hidden></p>
+  <section id="excluded" hidden>
+    <h2 id="excluded-title"></h2>
+    <p class="meta" id="excluded-intro"></p>
+    <ul class="excluded-list" id="excluded-list"></ul>
+  </section>
+</main>
+<dialog id="zoom">
+  <div class="actions">
+    <span class="meta" id="zoom-count" hidden></span>
+    <button class="ghost" id="zoom-prev" type="button" hidden></button>
+    <button class="ghost" id="zoom-next" type="button" hidden></button>
+    <button class="ghost" id="zoom-close" type="button"></button>
+  </div>
+  <div class="diagram" id="zoom-body"></div>
+</dialog>
+
+<script type="application/json" id="data">__DATA__</script>
+<script src="__MERMAID_URL__"></script>
+<script>
+(function () {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const UI = DATA.ui;
+  const STATUS_ORDER = ['built', 'partial', 'planned', 'unknown'];
+  const STATUS_LABEL = { built: UI.built, partial: UI.partial, planned: UI.planned, unknown: UI.unknown };
+  const PERSONA_LABEL = {};
+  DATA.personas.forEach(function (p) { PERSONA_LABEL[p.id] = p.label; });
+
+  function el(tag, props, kids) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(function (pair) {
+      const key = pair[0], value = pair[1];
+      if (key === 'text') node.textContent = value;
+      else if (key === 'className') node.className = value;
+      else node.setAttribute(key, value);
+    });
+    (kids || []).forEach(function (kid) { node.append(kid); });
+    return node;
+  }
+
+  function list(items) {
+    const ul = el('ul', {});
+    items.forEach(function (text) { ul.append(el('li', { text: text })); });
+    return ul;
+  }
+
+  function block(label, body) {
+    return el('section', { className: 'block' }, [el('h3', { text: label }), body]);
+  }
+
+  // Header and filters
+  document.getElementById('title').textContent =
+    DATA.project.name ? DATA.project.name + ' · ' + UI.title : UI.title;
+  const decidedCount = DATA.journeys.filter(function (j) { return j.decided.length > 0; }).length;
+  const testedCount = DATA.journeys.filter(function (j) { return j.tests.length > 0; }).length;
+  document.getElementById('meta').textContent =
+    UI.generated + ' ' + DATA.generated + ' · ' + UI.journeys + ': ' + DATA.journeys.length
+    + ' · ' + UI.summaryDecided + ': ' + decidedCount + ' · ' + UI.summaryTested + ': ' + testedCount;
+  if (DATA.journeys.some(function (j) { return j.diagram.indexOf(':::planned') !== -1; })) {
+    const legend = document.getElementById('legend');
+    legend.textContent = UI.plannedStep;
+    legend.hidden = false;
+  }
+  if (DATA.screensMeta) {
+    const screensMeta = document.getElementById('screens-meta');
+    screensMeta.textContent = UI.screensTaken
+      .replace('{date}', DATA.screensMeta.generated || '')
+      .replace('{url}', DATA.screensMeta.baseURL || '')
+      .replace('{device}', DATA.screensMeta.device || '') + ' ' + UI.screensLegend;
+    screensMeta.hidden = false;
+  }
+  document.getElementById('none').textContent = UI.none;
+  const zoomClose = document.getElementById('zoom-close');
+  zoomClose.textContent = UI.close;
+  const zoomPrev = document.getElementById('zoom-prev');
+  const zoomNext = document.getElementById('zoom-next');
+  const zoomCount = document.getElementById('zoom-count');
+  zoomPrev.textContent = UI.previous;
+  zoomNext.textContent = UI.next;
+
+  const state = { persona: 'all', status: 'all', query: '' };
+  const chipBox = document.getElementById('personas');
+  chipBox.setAttribute('role', 'group');
+  chipBox.setAttribute('aria-label', UI.persona);
+
+  function renderChips() {
+    const options = [['all', UI.allPersonas]].concat(DATA.personas.map(function (p) { return [p.id, p.label]; }));
+    chipBox.replaceChildren.apply(chipBox, options.map(function (option) {
+      const button = el('button', { className: 'chip', type: 'button', text: option[1] });
+      button.setAttribute('aria-pressed', String(state.persona === option[0]));
+      button.addEventListener('click', function () {
+        state.persona = option[0];
+        renderChips();
+        applyFilters();
+      });
+      return button;
+    }));
+  }
+
+  const statusSelect = document.getElementById('status');
+  statusSelect.setAttribute('aria-label', UI.status);
+  const statusOptions = [['all', UI.allStatuses]].concat(STATUS_ORDER.map(function (s) { return [s, STATUS_LABEL[s]]; }));
+  statusSelect.replaceChildren.apply(statusSelect, statusOptions.map(function (option) {
+    return el('option', { value: option[0], text: option[1] });
+  }));
+  statusSelect.addEventListener('change', function () {
+    state.status = statusSelect.value;
+    applyFilters();
+  });
+
+  const search = document.getElementById('query');
+  search.placeholder = UI.search;
+  search.setAttribute('aria-label', UI.search);
+  search.addEventListener('input', function () {
+    state.query = search.value;
+    applyFilters();
+  });
+
+  // Cards
+  const dialog = document.getElementById('zoom');
+  const zoomBody = document.getElementById('zoom-body');
+  zoomClose.addEventListener('click', function () { dialog.close(); });
+  let shotView = null;
+
+  function setShotNav(visible) {
+    [zoomPrev, zoomNext, zoomCount].forEach(function (node) { node.hidden = !visible; });
+  }
+
+  function showDiagram(entry) {
+    shotView = null;
+    setShotNav(false);
+    zoomBody.className = 'diagram';
+    zoomBody.innerHTML = entry.svg;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function captionOf(entry, shot) {
+    return shot.caption || entry.captions[shot.node] || shot.node;
+  }
+
+  function showShot(entry, index) {
+    const shots = entry.journey.screens;
+    const n = (index + shots.length) % shots.length;
+    const shot = shots[n];
+    const caption = captionOf(entry, shot);
+    shotView = { entry: entry, index: n };
+    zoomBody.className = '';
+    zoomBody.replaceChildren(el('figure', { className: 'shot' }, [
+      el('img', { src: shot.file, alt: caption }),
+      el('figcaption', { text: entry.journey.id + ' · ' + caption })
+    ]));
+    zoomCount.textContent = UI.screenOf.replace('{n}', String(n + 1)).replace('{total}', String(shots.length));
+    setShotNav(shots.length > 1);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  zoomPrev.addEventListener('click', function () { if (shotView) showShot(shotView.entry, shotView.index - 1); });
+  zoomNext.addEventListener('click', function () { if (shotView) showShot(shotView.entry, shotView.index + 1); });
+  dialog.addEventListener('keydown', function (event) {
+    if (!shotView) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); showShot(shotView.entry, shotView.index - 1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); showShot(shotView.entry, shotView.index + 1); }
+  });
+
+  function listOr(items, empty) {
+    return items.length ? list(items) : el('p', { className: 'muted', text: empty });
+  }
+
+  function detailBlocks(journey, tests) {
+    const blocks = [
+      el('summary', { text: UI.details }),
+      block(UI.whyCritical, list(journey.why_critical)),
+      block(UI.decidedIn, listOr(journey.decided, UI.noDecision)),
+      block(UI.builtIn, listOr(journey.built, UI.notBuilt))
+    ];
+    if (journey.sources.length) blocks.push(block(UI.sources, list(journey.sources)));
+    blocks.push(block(UI.tests, tests));
+    return blocks;
+  }
+
+  function shotsBlock(entry) {
+    const journey = entry.journey;
+    const strip = el('div', { className: 'strip' });
+    entry.thumbs = journey.screens.map(function (shot, index) {
+      const label = el('span', { text: shot.caption || shot.node });
+      const button = el('button', { className: 'thumb', type: 'button' }, [
+        el('img', { src: shot.file, alt: '', loading: 'lazy' }),
+        label
+      ]);
+      button.addEventListener('click', function () { showShot(entry, index); });
+      strip.append(button);
+      return { shot: shot, label: label };
+    });
+    entry.shotCount = el('p', { className: 'muted' });
+    const kids = [el('div', { className: 'shots-head' }, [el('h3', { text: UI.screensTitle }), entry.shotCount]), strip];
+    if (journey.screensNote) kids.push(el('p', { className: 'muted', text: journey.screensNote }));
+    return el('section', { className: 'shots' }, kids);
+  }
+
+  function markShots(entry, renderId) {
+    const index = {};
+    entry.journey.screens.forEach(function (shot, i) { if (!(shot.node in index)) index[shot.node] = i; });
+    const prefix = renderId + '-flowchart-';
+    const nodes = entry.diagram.querySelectorAll('g.node');
+    let matched = 0;
+    nodes.forEach(function (g) {
+      if (!g.id.startsWith(prefix)) return;
+      const nodeId = g.id.slice(prefix.length).replace(/-\d+$/, '');
+      entry.captions[nodeId] = g.textContent.replace(/\s+/g, ' ').trim();
+      if (!(nodeId in index)) return;
+      matched += 1;
+      const shotIndex = index[nodeId];
+      g.classList.add('has-shot');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', UI.screensTitle + ': ' + entry.captions[nodeId]);
+      g.addEventListener('click', function () { showShot(entry, shotIndex); });
+      g.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showShot(entry, shotIndex); }
+      });
+    });
+    (entry.thumbs || []).forEach(function (thumb) { thumb.label.textContent = captionOf(entry, thumb.shot); });
+    if (entry.shotCount) {
+      entry.shotCount.textContent = UI.screensCount
+        .replace('{shots}', String(matched)).replace('{steps}', String(nodes.length));
+    }
+  }
+
+  function buildCard(journey) {
+    const diagram = el('div', { className: 'diagram', role: 'img', 'aria-label': journey.title });
+    const openButton = el('button', { className: 'ghost', type: 'button', text: UI.openFull });
+    const entry = { journey: journey, diagram: diagram, openButton: openButton, svg: null, captions: {}, thumbs: null, shotCount: null };
+    const tests = journey.tests.length
+      ? list(journey.tests.map(function (t) { return t.file + ': ' + t.title; }))
+      : el('p', { className: 'muted', text: UI.noTests });
+    const node = el('article', { className: 'card' }, [
+      el('div', { className: 'card-head' }, [
+        el('span', { text: journey.id }),
+        el('span', { className: 'tag ' + journey.status, text: STATUS_LABEL[journey.status] || journey.status }),
+        el('span', { text: PERSONA_LABEL[journey.persona] || journey.persona }),
+        el('span', {
+          className: journey.decided.length ? 'check' : 'check no',
+          text: journey.decided.length ? UI.decidedYes : UI.decidedNo
+        }),
+        el('span', {
+          className: journey.tests.length ? 'check' : 'check no',
+          text: journey.tests.length ? UI.testedYes : UI.testedNo
+        })
+      ]),
+      el('h2', { text: journey.title }),
+      el('p', { className: 'goal', text: journey.goal }),
+      diagram,
+      el('div', { className: 'card-foot' }, [openButton])
+    ].concat(journey.screens.length ? [shotsBlock(entry)] : [])
+      .concat([el('details', {}, detailBlocks(journey, tests))]));
+    entry.node = node;
+    openButton.addEventListener('click', function () {
+      if (entry.svg) showDiagram(entry);
+    });
+    return entry;
+  }
+
+  const cards = DATA.journeys.map(buildCard);
+  document.getElementById('grid').replaceChildren.apply(
+    document.getElementById('grid'), cards.map(function (c) { return c.node; }));
+
+  function applyFilters() {
+    const q = state.query.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(function (c) {
+      const j = c.journey;
+      const haystack = [j.id, j.title, j.goal, PERSONA_LABEL[j.persona] || ''].join(' ').toLowerCase();
+      const visible = (state.persona === 'all' || state.persona === j.persona)
+        && (state.status === 'all' || state.status === j.status)
+        && (q === '' || haystack.indexOf(q) !== -1);
+      c.node.hidden = !visible;
+      if (visible) shown += 1;
+    });
+    document.getElementById('count').textContent = UI.shown + ': ' + shown + ' / ' + cards.length;
+    document.getElementById('none').hidden = shown > 0;
+  }
+
+  // Diagrams
+  let drawCount = 0;
+  async function draw(entry) {
+    const id = 'cuj-diagram-' + (++drawCount);
+    try {
+      if (typeof mermaid === 'undefined') throw new Error('Mermaid did not load');
+      const result = await mermaid.render(id, entry.journey.diagram);
+      entry.svg = result.svg;
+      entry.diagram.innerHTML = result.svg;
+      if (entry.journey.screens.length) markShots(entry, id);
+    } catch (error) {
+      console.error(entry.journey.id, error);
+      entry.diagram.replaceChildren(el('p', { className: 'diagram-error', text: UI.diagramError }));
+      entry.openButton.hidden = true;
+      ['d' + id, id].forEach(function (stray) {
+        const node = document.getElementById(stray);
+        if (node) node.remove();
+      });
+    }
+  }
+
+  if (DATA.excluded.length) {
+    const excludedList = document.getElementById('excluded-list');
+    document.getElementById('excluded-title').textContent = UI.excludedTitle;
+    document.getElementById('excluded-intro').textContent = UI.excludedIntro;
+    excludedList.replaceChildren.apply(excludedList, DATA.excluded.map(function (x) {
+      const kids = [el('strong', { text: x.item }), el('span', { text: x.reason })];
+      if (x.source) kids.push(el('div', { className: 'muted', text: x.source }));
+      return el('li', {}, kids);
+    }));
+    document.getElementById('excluded').hidden = false;
+  }
+
+  renderChips();
+  applyFilters();
+  if (typeof mermaid !== 'undefined') {
+    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      && document.documentElement.getAttribute('data-theme') !== 'light';
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+  }
+  (async function () {
+    for (const entry of cards) {
+      await draw(entry);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
