@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["fra1"],
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "node tooling/deploy/vercel-build.ts",
+  "crons": [
+    {
+      "path": "/api/cron/sessions",
+      "schedule": "15 2 * * *"
+    },
+    {
+      "path": "/api/cron/notifications",
+      "schedule": "0 7 * * *"
+    }
+  ]
+}

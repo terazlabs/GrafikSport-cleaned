@@ -1,0 +1,16 @@
+# pnpm settings (single-package project; there are no workspace packages).
+
+allowBuilds:
+  "@prisma/engines": false
+  prisma: false
+  "@parcel/watcher": false
+  "@swc/core": false
+
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-import>eslint: "10"
+    eslint-plugin-jsx-a11y>eslint: "10"
+    eslint-plugin-react>eslint: "10"
+
+overrides:
+  "@prisma/config>effect": 3.22.5

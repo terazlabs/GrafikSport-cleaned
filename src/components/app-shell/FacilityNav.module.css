@@ -1,0 +1,181 @@
+/* The facility's navigation (FacilityNav.tsx). On a desktop it is a row of
+   text tabs with a green rule under the current one. On a phone it is a bar
+   fixed to the foot of the screen, with the same rule above the current tab,
+   and the screen leaves room for it. Text only: the words say where people are. */
+
+/* A desktop: the facility's name and its tabs share one row above the screen. */
+@media (min-width: 48rem) {
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .top > .bar {
+    margin: 0;
+  }
+
+  .top > .nav {
+    margin: 0;
+    border-bottom: 0;
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  margin-bottom: var(--space-1);
+}
+
+.facility {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* The facility switch: a summary that opens the list of the person's facilities. */
+.switcher {
+  position: relative;
+}
+
+.switcher summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-brand);
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.switcher summary::-webkit-details-marker {
+  display: none;
+}
+
+.switcherList {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  min-width: 14rem;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.switcherList a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.switcherList a:hover {
+  background: var(--color-page);
+}
+
+.switcherList a[aria-current="true"] {
+  color: var(--color-on-brand-soft);
+  background: var(--color-brand-soft);
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  scrollbar-width: none;
+}
+
+.link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-bottom: -1px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+
+.link:hover {
+  color: var(--color-text);
+}
+
+.link[aria-current="page"] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-brand);
+}
+
+/* A phone: the bar is fixed to the foot, the screen keeps room above it. */
+@media (max-width: 47.99rem) {
+  .nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    gap: 0;
+    margin: 0;
+    padding: 0 var(--space-2) env(safe-area-inset-bottom, 0px);
+    overflow: visible;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 0;
+  }
+
+  .link {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 3.5rem;
+    margin: 0;
+    padding: 0 var(--space-1);
+    font-size: 0.875rem;
+    text-align: center;
+    border-bottom: 0;
+    border-top: 2px solid transparent;
+  }
+
+  .link[aria-current="page"] {
+    border-top-color: var(--color-brand);
+    border-bottom-color: transparent;
+  }
+
+  .screen {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Links to the person's own day or week, beside the facility's name. */
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.quick a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}

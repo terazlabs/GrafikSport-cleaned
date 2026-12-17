@@ -1,0 +1,61 @@
+{
+  "name": "grafiksport",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26.0.0 <27.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "facility:create": "node --import ./tooling/app-imports.ts tooling/facility/create-facility.ts",
+    "demo:seed": "node --import ./tooling/app-imports.ts tooling/demo/seed-demo.ts",
+    "db:up": "docker compose up --detach --wait db",
+    "db:down": "docker compose down",
+    "test": "pnpm db:up && vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "pnpm db:up && vitest run --project integration",
+    "test:coverage": "pnpm db:up && vitest run --coverage",
+    "test:watch": "vitest --project unit",
+    "test:e2e": "pnpm db:up && playwright test",
+    "test:smoke": "playwright test --config playwright.smoke.config.ts",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "1.7.28",
+    "next": "16.4.6",
+    "next-intl": "4.16.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "16.4.6",
+    "eslint-config-prettier": "^10.1.9",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.1",
+    "prisma": "7.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

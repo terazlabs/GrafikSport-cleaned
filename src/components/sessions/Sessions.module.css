@@ -1,0 +1,344 @@
+/* The key: a swatch for each way a class can look. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+}
+
+.swatch[data-tone="class"] {
+  background: var(--tone-session-bg);
+  border-color: var(--tone-session-border);
+}
+
+.swatch[data-tone="overLimit"] {
+  background: var(--tone-warning-bg);
+  border-color: var(--tone-warning-solid);
+}
+
+.swatch[data-tone="noCoach"] {
+  background: var(--tone-session-bg);
+  border: 2px solid var(--tone-danger-solid);
+}
+
+.swatch[data-tone="cancelled"] {
+  background: var(--tone-session-bg);
+  border: 1px dashed var(--color-text-muted);
+}
+
+/* One column per day on a phone; a week across on a desktop, with hairlines
+   between the days and one frame around the whole week. */
+.days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+@media (min-width: 60rem) {
+  .days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+.dayColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dayColumn:first-child {
+  border-top: 0;
+}
+
+@media (min-width: 60rem) {
+  .dayColumn {
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .dayColumn:first-child {
+    border-left: 0;
+  }
+}
+
+.dayHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dayHead h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Today's column is marked in the info tone, as in the design. */
+.dayColumn[data-today="true"] .dayHead {
+  background: var(--tone-info-bg);
+  color: var(--tone-info-text);
+}
+
+.dayColumn[data-today="true"] .dayHead h3 {
+  color: var(--tone-info-text);
+}
+
+.dayTag {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* One class on the schedule. Its coach's colour is the background (set inline
+   as --coach-bg); a class with no coach keeps the neutral session tone. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--coach-ink, var(--color-text));
+  background: var(--coach-bg, var(--tone-session-bg));
+  border: 1px solid var(--coach-border, var(--tone-session-border));
+  border-radius: var(--radius-xs);
+  overflow-wrap: anywhere;
+}
+
+/* No coach: a 2 px red border, and the word in the chips. */
+.card[data-tone="noCoach"] {
+  padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px);
+  border: 2px solid var(--tone-danger-solid);
+}
+
+/* Cancelled: a dashed grey border, the name struck through, and the word. */
+.card[data-tone="cancelled"] {
+  border: 1px dashed var(--color-text-muted);
+}
+
+.card[data-tone="cancelled"] .name {
+  text-decoration: line-through;
+}
+
+.card[data-selected="true"] {
+  box-shadow: var(--shadow-selected);
+}
+
+/* The time and group name are the link to the session, with a full-height tap
+   area. Underlined like every link, so it never relies on colour. */
+.name {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--touch-target);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.name:hover {
+  text-decoration-thickness: 2px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.9375rem;
+  color: var(--tone-warning-text);
+  background: var(--tone-warning-bg);
+  border-radius: var(--radius-xs);
+}
+
+/* A panel of facts: each label above its value, at every width. Two columns
+   would put a label and its value on opposite sides of the card. */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.facts dt {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The list of people on a class: an avatar, then the name, a hairline between rows. */
+.people {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.people li:last-child {
+  border-bottom: 0;
+}
+
+/* A fieldset that looks like a section of the form, not a box in a box. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group > legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Start and end side by side: each is short. */
+.clock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* The whole row is the tap target, not only the box. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+/* A panel that opens to change something: a card with a chevron row. */
+.change {
+  margin-bottom: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.change summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.change summary::-webkit-details-marker {
+  display: none;
+}
+
+.change summary::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: rotate(45deg);
+}
+
+.change[open] summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.change[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.change > :not(summary) {
+  margin: var(--space-4) var(--space-4) 0;
+}
+
+.change > :last-child {
+  margin-bottom: var(--space-4);
+}
+
+/* Cancelling, ending or leaving is red, and sits in a collapsed panel. */
+.danger summary {
+  color: var(--tone-danger-text);
+}

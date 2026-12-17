@@ -1,0 +1,1491 @@
+{
+  "baseURL": "http://localhost:3000",
+  "device": "Pixel 7",
+  "locale": "en-US",
+  "css": "nextjs-portal { display: none !important; }",
+  "logins": {
+    "member": {
+      "steps": [
+        {
+          "goto": "/sign-in"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": "member@demo.test"
+        },
+        {
+          "fill": {
+            "label": "Password"
+          },
+          "value": {
+            "fromFile": "src/lib/demo/demo-seed.ts",
+            "pattern": "member@demo\\.test\",\\s*password: \"([^\"]+)\""
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Sign in",
+            "exact": true
+          }
+        },
+        {
+          "waitForURL": "**/facilities/**"
+        },
+        {
+          "save": "facility",
+          "fromUrl": "/facilities/([0-9a-f-]+)"
+        }
+      ]
+    },
+    "coordinator": {
+      "steps": [
+        {
+          "goto": "/sign-in"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": "coordinator@demo.test"
+        },
+        {
+          "fill": {
+            "label": "Password"
+          },
+          "value": {
+            "fromFile": "src/lib/demo/demo-seed.ts",
+            "pattern": "coordinator@demo\\.test\",\\s*password: \"([^\"]+)\""
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Sign in",
+            "exact": true
+          }
+        },
+        {
+          "waitForURL": "**/facilities/**"
+        },
+        {
+          "save": "facility",
+          "fromUrl": "/facilities/([0-9a-f-]+)"
+        }
+      ]
+    }
+  },
+  "journeys": [
+    {
+      "id": "J01",
+      "as": null,
+      "steps": [
+        {
+          "goto": "/sign-in"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Create an account"
+          }
+        },
+        {
+          "fill": {
+            "label": "First name"
+          },
+          "value": "Ewa"
+        },
+        {
+          "fill": {
+            "label": "Surname"
+          },
+          "value": "Testowa"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": {
+            "random": "email",
+            "domain": "demo.test"
+          }
+        },
+        {
+          "fill": {
+            "label": "Password"
+          },
+          "value": {
+            "random": "password"
+          }
+        },
+        {
+          "shot": "reg",
+          "highlight": {
+            "role": "button",
+            "name": "Create account"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Create account"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Check your e-mail"
+          }
+        },
+        {
+          "shot": "check"
+        },
+        {
+          "goto": "/sign-in"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": "member@demo.test"
+        },
+        {
+          "fill": {
+            "label": "Password"
+          },
+          "value": {
+            "random": "password"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Sign in",
+            "exact": true
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Wrong e-mail or password."
+          }
+        },
+        {
+          "shot": "wrong"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Forgot your password?"
+          }
+        },
+        {
+          "waitForURL": "**/forgot-password"
+        },
+        {
+          "shot": "reset"
+        },
+        {
+          "goto": "/sign-in"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": "member@demo.test"
+        },
+        {
+          "fill": {
+            "label": "Password"
+          },
+          "value": {
+            "fromFile": "src/lib/demo/demo-seed.ts",
+            "pattern": "member@demo\\.test\",\\s*password: \"([^\"]+)\""
+          }
+        },
+        {
+          "shot": "signin",
+          "highlight": {
+            "role": "button",
+            "name": "Sign in",
+            "exact": true
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Sign in",
+            "exact": true
+          }
+        },
+        {
+          "waitForURL": "**/facilities/**"
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "shot": "home"
+        }
+      ]
+    },
+    {
+      "id": "J02",
+      "as": "member",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/join"
+        },
+        {
+          "shot": "list"
+        },
+        {
+          "shot": "notice",
+          "highlight": {
+            "text": "Your request is waiting"
+          }
+        },
+        {
+          "shot": "ask",
+          "highlight": {
+            "role": "button",
+            "name": "Ask to join",
+            "within": {
+              "role": "listitem",
+              "hasText": "Tennis for seniors"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Ask to join",
+            "within": {
+              "role": "listitem",
+              "hasText": "Tennis for seniors"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Your request has been sent"
+          }
+        },
+        {
+          "shot": "sent",
+          "scrollTo": {
+            "text": "Your request has been sent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J03",
+      "as": "coordinator",
+      "note": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen.",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/inbox"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "shot": "req",
+          "highlight": {
+            "role": "listitem",
+            "hasText": "Paweł Zając"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Accept",
+            "within": {
+              "role": "listitem",
+              "hasText": "Paweł Zając"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Accepted."
+          }
+        },
+        {
+          "shot": "joined",
+          "scrollTo": {
+            "text": "Accepted."
+          }
+        },
+        {
+          "fill": {
+            "role": "textbox",
+            "name": "Reason for declining (the person sees it)",
+            "within": {
+              "role": "listitem",
+              "hasText": "Anna Wiśniewska"
+            }
+          },
+          "value": "The group is full this term."
+        },
+        {
+          "shot": "reason",
+          "highlight": {
+            "role": "button",
+            "name": "Decline",
+            "within": {
+              "role": "listitem",
+              "hasText": "Anna Wiśniewska"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Decline",
+            "within": {
+              "role": "listitem",
+              "hasText": "Anna Wiśniewska"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Declined."
+          }
+        }
+      ]
+    },
+    {
+      "id": "J04",
+      "as": "member",
+      "note": "For this screenshot the coordinator first let 'Tennis – development' take drop-ins.",
+      "setup": [
+        {
+          "as": "coordinator",
+          "steps": [
+            {
+              "goto": "/facilities/{facility}/groups"
+            },
+            {
+              "click": {
+                "role": "link",
+                "name": "Tennis – development"
+              }
+            },
+            {
+              "waitForURL": "**/groups/*"
+            },
+            {
+              "save": "group",
+              "fromUrl": "/groups/([0-9a-f-]+)"
+            },
+            {
+              "click": {
+                "role": "link",
+                "name": "Edit group"
+              }
+            },
+            {
+              "waitForURL": "**/edit"
+            },
+            {
+              "select": {
+                "label": "Who can join"
+              },
+              "value": "Group members and drop-ins"
+            },
+            {
+              "click": {
+                "role": "button",
+                "name": "Save changes"
+              }
+            },
+            {
+              "waitForURL": "**/groups/*"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/schedule"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "18:00–19:00 Tennis – development"
+          }
+        },
+        {
+          "waitForURL": "**session=**"
+        },
+        {
+          "save": "session",
+          "fromUrl": "session=([0-9a-f-]+)"
+        },
+        {
+          "goto": "/facilities/{facility}/sessions/{session}"
+        },
+        {
+          "shot": "start",
+          "highlight": {
+            "role": "button",
+            "name": "Sign up for this class"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Sign up for this class"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "as a drop-in"
+          }
+        },
+        {
+          "shot": "placed",
+          "scrollTo": {
+            "text": "as a drop-in"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J05",
+      "as": "member",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/my-week"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "shot": "miss",
+          "highlight": {
+            "role": "button",
+            "name": "I'll miss this",
+            "nth": 1
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "I'll miss this",
+            "nth": 1
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Absence: in time"
+          }
+        },
+        {
+          "shot": "intime",
+          "scrollTo": {
+            "text": "Absence: in time"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "I'll miss this",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Absence: late"
+          }
+        },
+        {
+          "shot": "late",
+          "scrollTo": {
+            "text": "Absence: late"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Coming after all",
+            "within": {
+              "role": "listitem",
+              "hasText": "Absence: in time"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Notice withdrawn"
+          }
+        },
+        {
+          "shot": "withdrawn",
+          "scrollTo": {
+            "text": "Notice withdrawn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J06",
+      "as": "coordinator",
+      "note": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen.",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/schedule"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "18:00–19:00 Tennis for beginners"
+          }
+        },
+        {
+          "waitForURL": "**session=**"
+        },
+        {
+          "save": "session",
+          "fromUrl": "session=([0-9a-f-]+)"
+        },
+        {
+          "goto": "/facilities/{facility}/today/{session}"
+        },
+        {
+          "shot": "one"
+        },
+        {
+          "shot": "who",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Who is coming"
+          }
+        },
+        {
+          "shot": "absent",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Absences",
+            "exact": true
+          }
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Anna Wiśniewska"
+          }
+        },
+        {
+          "waitForURL": "**/people/*"
+        },
+        {
+          "shot": "person"
+        },
+        {
+          "shot": "later",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Give an absence notice for a later class"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Grant a make-up credit"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Credit given."
+          }
+        },
+        {
+          "shot": "grant",
+          "scrollTo": {
+            "text": "Credit given."
+          }
+        }
+      ]
+    },
+    {
+      "id": "J07",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/more"
+        },
+        {
+          "shot": "start",
+          "highlight": {
+            "role": "link",
+            "name": "Facility settings"
+          }
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Facility settings"
+          }
+        },
+        {
+          "waitForURL": "**/settings"
+        },
+        {
+          "shot": "name"
+        },
+        {
+          "shot": "absence",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Absences and make-ups"
+          }
+        },
+        {
+          "goto": "/facilities/{facility}/spaces"
+        },
+        {
+          "shot": "spaces"
+        },
+        {
+          "goto": "/facilities/{facility}/levels"
+        },
+        {
+          "shot": "levels"
+        },
+        {
+          "goto": "/facilities/{facility}/groups/new"
+        },
+        {
+          "fill": {
+            "label": "Name in Polish"
+          },
+          "value": "Tenis poranny"
+        },
+        {
+          "fill": {
+            "label": "Name in English (optional)"
+          },
+          "value": "Morning tennis"
+        },
+        {
+          "fill": {
+            "label": "Capacity"
+          },
+          "value": "6"
+        },
+        {
+          "check": {
+            "role": "checkbox",
+            "name": "Marek Zieliński"
+          }
+        },
+        {
+          "shot": "group"
+        },
+        {
+          "select": {
+            "label": "Day"
+          },
+          "value": "Thursday"
+        },
+        {
+          "fill": {
+            "label": "Starts"
+          },
+          "value": "18:00"
+        },
+        {
+          "fill": {
+            "label": "Ends"
+          },
+          "value": "19:00"
+        },
+        {
+          "select": {
+            "label": "Court or space"
+          },
+          "value": "Kort 1"
+        },
+        {
+          "shot": "times",
+          "scrollTo": {
+            "role": "group",
+            "name": "Weekly times"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Create group"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "at that time"
+          }
+        },
+        {
+          "shot": "fix",
+          "scrollTo": {
+            "text": "at that time"
+          }
+        },
+        {
+          "select": {
+            "label": "Day"
+          },
+          "value": "Sunday"
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Create group"
+          }
+        },
+        {
+          "waitForURL": "**/groups/*"
+        },
+        {
+          "shot": "saved"
+        }
+      ]
+    },
+    {
+      "id": "J08",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/team"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": {
+            "random": "email",
+            "domain": "demo.test"
+          }
+        },
+        {
+          "check": {
+            "role": "checkbox",
+            "name": "Coach"
+          }
+        },
+        {
+          "shot": "add",
+          "highlight": {
+            "role": "button",
+            "name": "Add to the team"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Add to the team"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "e-mailed an invitation"
+          }
+        },
+        {
+          "shot": "inv",
+          "scrollTo": {
+            "text": "e-mailed an invitation"
+          }
+        },
+        {
+          "fill": {
+            "label": "E-mail"
+          },
+          "value": "piotr.mazur@demo.test"
+        },
+        {
+          "check": {
+            "role": "checkbox",
+            "name": "Staff"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Add to the team"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "is on the team now"
+          }
+        },
+        {
+          "shot": "onteam",
+          "scrollTo": {
+            "text": "is on the team now"
+          }
+        },
+        {
+          "goto": "/facilities/{facility}/groups"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Recreational tennis"
+          }
+        },
+        {
+          "waitForURL": "**/groups/*"
+        },
+        {
+          "save": "group",
+          "fromUrl": "/groups/([0-9a-f-]+)"
+        },
+        {
+          "fill": {
+            "label": "E-mail of the person"
+          },
+          "value": "julia.krawczyk@demo.test"
+        },
+        {
+          "shot": "addm",
+          "highlight": {
+            "role": "button",
+            "name": "Add to group"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Add to group"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Added. They are in the group"
+          }
+        },
+        {
+          "shot": "ingroup",
+          "scrollTo": {
+            "text": "Added. They are in the group"
+          }
+        },
+        {
+          "fill": {
+            "label": "E-mail of the person"
+          },
+          "value": {
+            "random": "email",
+            "domain": "demo.test"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Add to group"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "An invitation has been sent by e-mail."
+          }
+        },
+        {
+          "shot": "inv2",
+          "scrollTo": {
+            "text": "An invitation has been sent by e-mail."
+          }
+        }
+      ]
+    },
+    {
+      "id": "J09",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/team"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Change roles: Ola Kowalska"
+          }
+        },
+        {
+          "waitForURL": "**/team/*"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "uncheck": {
+            "role": "checkbox",
+            "name": "Coordinator rights"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Save roles"
+          }
+        },
+        {
+          "wait": 800
+        },
+        {
+          "shot": "refuse"
+        },
+        {
+          "goto": "/facilities/{facility}/team"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Change roles: Marek Zieliński"
+          }
+        },
+        {
+          "waitForURL": "**/team/*"
+        },
+        {
+          "uncheck": {
+            "role": "checkbox",
+            "name": "Coach"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Save roles"
+          }
+        },
+        {
+          "wait": 800
+        },
+        {
+          "shot": "block"
+        }
+      ]
+    },
+    {
+      "id": "J10",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/schedule"
+        },
+        {
+          "shot": "week"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Day",
+            "exact": true
+          }
+        },
+        {
+          "waitForURL": "**view=day**"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Next day"
+          }
+        },
+        {
+          "shot": "day"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Month",
+            "exact": true
+          }
+        },
+        {
+          "waitForURL": "**view=month**"
+        },
+        {
+          "shot": "mon"
+        },
+        {
+          "click": {
+            "text": "Filters",
+            "exact": true
+          }
+        },
+        {
+          "shot": "filt",
+          "scrollTo": {
+            "text": "Filters",
+            "exact": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "J11",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/schedule"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "20:00–21:00 Evening tennis"
+          }
+        },
+        {
+          "waitForURL": "**session=**"
+        },
+        {
+          "save": "session",
+          "fromUrl": "session=([0-9a-f-]+)"
+        },
+        {
+          "goto": "/facilities/{facility}/sessions/{session}"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "click": {
+            "text": "Move this class",
+            "exact": true
+          }
+        },
+        {
+          "fill": {
+            "label": "Starts"
+          },
+          "value": "18:00"
+        },
+        {
+          "fill": {
+            "label": "Ends"
+          },
+          "value": "19:00"
+        },
+        {
+          "select": {
+            "label": "Court or space"
+          },
+          "value": "Kort 1"
+        },
+        {
+          "shot": "move",
+          "highlight": {
+            "role": "button",
+            "name": "Move class"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Move class"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "already in use at that time"
+          }
+        },
+        {
+          "shot": "refuse",
+          "scrollTo": {
+            "text": "already in use at that time"
+          }
+        },
+        {
+          "click": {
+            "text": "Change the number of places",
+            "exact": true
+          }
+        },
+        {
+          "fill": {
+            "label": "Places"
+          },
+          "value": "1"
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Save places"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "fewer places than people on the list"
+          }
+        },
+        {
+          "shot": "nofewer",
+          "scrollTo": {
+            "text": "fewer places than people on the list"
+          }
+        },
+        {
+          "click": {
+            "text": "Cancel this class…",
+            "exact": true
+          }
+        },
+        {
+          "check": {
+            "role": "radio",
+            "name": "Yes, give each member a make-up credit"
+          }
+        },
+        {
+          "shot": "credit",
+          "highlight": {
+            "role": "button",
+            "name": "Yes, cancel the class"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Yes, cancel the class"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "This class is cancelled."
+          }
+        },
+        {
+          "shot": "cancelled"
+        }
+      ]
+    },
+    {
+      "id": "J12",
+      "as": "member",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "shot": "home"
+        },
+        {
+          "goto": "/facilities/{facility}/more"
+        },
+        {
+          "shot": "roles",
+          "highlight": {
+            "role": "heading",
+            "name": "Your roles here"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J16",
+      "as": "coordinator",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/groups"
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Weekend tennis"
+          }
+        },
+        {
+          "waitForURL": "**/groups/*"
+        },
+        {
+          "save": "group",
+          "fromUrl": "/groups/([0-9a-f-]+)"
+        },
+        {
+          "shot": "start"
+        },
+        {
+          "select": {
+            "label": "Level"
+          },
+          "value": "Medium level"
+        },
+        {
+          "shot": "level",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Change the level"
+          },
+          "highlight": {
+            "role": "button",
+            "name": "Save level"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Save level"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Level saved."
+          }
+        },
+        {
+          "shot": "lsaved",
+          "scrollTo": {
+            "text": "Level saved."
+          }
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Edit group"
+          }
+        },
+        {
+          "waitForURL": "**/edit"
+        },
+        {
+          "shot": "edit"
+        },
+        {
+          "goto": "/facilities/{facility}/groups/{group}"
+        },
+        {
+          "click": {
+            "text": "Remove Magda Sikora",
+            "exact": true
+          }
+        },
+        {
+          "click": {
+            "css": "details[open] button",
+            "hasText": "Remove Magda Sikora"
+          }
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "shot": "removed",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Members"
+          },
+          "caption": "After 'Remove Magda Sikora': no message on the screen, and she is still listed"
+        },
+        {
+          "click": {
+            "text": "End group…",
+            "exact": true
+          }
+        },
+        {
+          "shot": "endg",
+          "highlight": {
+            "role": "button",
+            "name": "Yes, end the group"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Yes, end the group"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "This group has ended."
+          }
+        },
+        {
+          "shot": "ended"
+        }
+      ]
+    },
+    {
+      "id": "J17",
+      "as": "member",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/my-week"
+        },
+        {
+          "shot": "list",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Make-up credits"
+          },
+          "highlight": {
+            "text": "Missed:"
+          }
+        },
+        {
+          "click": {
+            "text": "Missed:"
+          }
+        },
+        {
+          "shot": "pick",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Make-up credits"
+          },
+          "highlight": {
+            "role": "button",
+            "name": "Book",
+            "within": {
+              "role": "listitem",
+              "hasText": "Fitness in the hall"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Book",
+            "within": {
+              "role": "listitem",
+              "hasText": "Fitness in the hall"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Make-up booked."
+          }
+        },
+        {
+          "wait": 800
+        },
+        {
+          "shot": "booked",
+          "highlight": {
+            "role": "listitem",
+            "hasText": "Fitness in the hall"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Cancel make-up",
+            "within": {
+              "role": "listitem",
+              "hasText": "Fitness in the hall"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Cancelled.",
+            "exact": true
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Missed:"
+          }
+        },
+        {
+          "shot": "back",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Make-up credits"
+          }
+        }
+      ]
+    },
+    {
+      "id": "J18",
+      "as": "member",
+      "steps": [
+        {
+          "goto": "/facilities/{facility}/requests"
+        },
+        {
+          "shot": "mine"
+        },
+        {
+          "shot": "status",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Your requests"
+          }
+        },
+        {
+          "shot": "withdraw",
+          "highlight": {
+            "role": "button",
+            "name": "Withdraw request"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Withdraw request"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Withdrawn",
+            "exact": true
+          }
+        },
+        {
+          "shot": "wd",
+          "scrollTo": {
+            "text": "Withdrawn",
+            "exact": true
+          },
+          "caption": "Status 'Withdrawn'; the message 'Request withdrawn.' isn't shown"
+        },
+        {
+          "click": {
+            "text": "Leave group…",
+            "exact": true
+          }
+        },
+        {
+          "shot": "leave",
+          "highlight": {
+            "role": "button",
+            "name": "Yes, leave the group"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Yes, leave the group"
+          }
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "shot": "left",
+          "scrollTo": {
+            "role": "heading",
+            "name": "Your groups"
+          },
+          "caption": "After 'Yes, leave the group': no message on the screen, and the group is still listed"
+        }
+      ]
+    }
+  ]
+}

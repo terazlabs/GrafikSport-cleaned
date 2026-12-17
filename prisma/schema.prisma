@@ -1,0 +1,698 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A club or venue using the service, and the boundary for data separation.
+/// Facility-owned: visible only while this facility is selected.
+model Facility {
+  id                 String             @id @default(uuid()) @db.Uuid
+  name               String
+  timeZone           String             @default("Europe/Warsaw") @map("time_zone")
+  absenceNoticeHours Int                @default(24) @map("absence_notice_hours")
+  makeUpValidityDays Int                @default(30) @map("make_up_validity_days")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles              FacilityRole[]
+  proficiencyLevels  ProficiencyLevel[]
+  spaces             Space[]
+  teamInvitations    TeamInvitation[]
+  groups             Group[]
+  sessions           Session[]
+  joinRequests       JoinRequest[]
+  absenceNotices     AbsenceNotice[]
+  sessionEnrolments  SessionEnrolment[]
+  makeUpCredits      MakeUpCredit[]
+
+  notificationQueue NotificationQueue[]
+
+  @@map("facility")
+}
+
+model Person {
+  id                      String              @id @default(uuid()) @db.Uuid
+  givenName               String              @map("given_name")
+  familyName              String              @map("family_name")
+  dateOfBirth             DateTime?           @map("date_of_birth") @db.Date
+  /// Null for a child, whose contact details are the parent's.
+  email                   String?             @unique
+  phone                   String?
+  createdAt               DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles                   FacilityRole[]
+  memberships             GroupMembership[]
+  authUser                AuthUser?
+  teamInvitationsSent     TeamInvitation[]
+  sessionsCoached         SessionCoach[]
+  joinRequests            JoinRequest[]       @relation("JoinRequestPerson")
+  joinRequestsDecided     JoinRequest[]       @relation("JoinRequestDecider")
+  absenceNotices          AbsenceNotice[]     @relation("AbsenceNoticePerson")
+  /// Absence notices this person gave.
+  absenceNoticesGiven     AbsenceNotice[]     @relation("AbsenceNoticeGiver")
+  /// Absence notices this person withdrew.
+  absenceNoticesWithdrawn AbsenceNotice[]     @relation("AbsenceNoticeWithdrawer")
+  notificationQueue       NotificationQueue[]
+  sessionEnrolments       SessionEnrolment[]
+  makeUpCredits           MakeUpCredit[]
+
+  @@map("person")
+}
+
+/// What a person is at one facility. Coordinator rights are a role of their
+/// own, held together with Staff or Coach.
+enum FacilityRoleKind {
+  STAFF
+  COORDINATOR
+  COACH
+  MEMBER
+  PARENT
+
+  @@map("facility_role_kind")
+}
+
+/// A role a Person has at a Facility. Facility-owned. The facility defaults to
+/// the selected one, so code never has to pass it (and can't pass another).
+model FacilityRole {
+  id         String           @id @default(uuid()) @db.Uuid
+  facilityId String           @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  personId   String           @map("person_id") @db.Uuid
+  kind       FacilityRoleKind
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  facility   Facility         @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  person     Person           @relation(fields: [personId], references: [id], onDelete: Cascade)
+  coachOf    GroupCoach[]
+
+  @@unique([facilityId, personId, kind])
+  @@index([personId])
+  @@map("facility_role")
+}
+
+
+/// A login (Better Auth's "user"). Belongs to exactly one Person, who holds
+/// the profile; this row holds only what signing in needs.
+model AuthUser {
+  id            String        @id @default(uuid()) @db.Uuid
+  /// The name given at sign-up, as Better Auth requires one. The profile's
+  /// given and family name live on Person.
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false) @map("email_verified")
+  image         String?
+  personId      String        @unique @map("person_id") @db.Uuid
+  /// The language the person chose: pl, en or uk. Used over the locale
+  /// cookie once they sign in; null until they choose.
+  locale        String?
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  person        Person        @relation(fields: [personId], references: [id], onDelete: Cascade)
+  sessions      AuthSession[]
+  accounts      AuthAccount[]
+
+  @@map("auth_user")
+}
+
+/// A signed-in session on one device.
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  /// Not stored (always null): no feature needs it (PRINCIPLES.md constraint 3).
+  ipAddress String?  @map("ip_address")
+  /// Not stored (always null), for the same reason.
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_session")
+}
+
+/// A way to sign in to an AuthUser: "credential" (e-mail and password) or
+/// "google".
+model AuthAccount {
+  id                    String    @id @default(uuid()) @db.Uuid
+  /// The person's id at the provider (for "credential", the AuthUser id).
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id") @db.Uuid
+  /// Provider tokens, encrypted by Better Auth (encryptOAuthTokens).
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  /// The password hash (scrypt), for "credential" only.
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_account")
+}
+
+/// One-time tokens: e-mail verification and password reset.
+model AuthVerification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("auth_verification")
+}
+
+
+model ProficiencyLevel {
+  id         String   @id @default(uuid()) @db.Uuid
+  facilityId String   @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  namePl     String   @map("name_pl")
+  /// Null when the facility hasn't translated the name; Polish is shown.
+  nameEn     String?  @map("name_en")
+  nameUk     String?  @map("name_uk")
+  /// Place in the facility's list, lowest first. Gaps are allowed.
+  position   Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  groups     Group[]
+
+  /// Lets other facility-owned tables (groups) reference a level together
+  /// with their own facility, so a level of another facility can't be used.
+  @@unique([facilityId, id])
+  @@index([facilityId, position])
+  @@map("proficiency_level")
+}
+
+
+model Space {
+  id          String            @id @default(uuid()) @db.Uuid
+  facilityId  String            @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  /// The facility's own name for it, in one language only (Notes in the task).
+  name        String
+  /// When a coordinator archived it; null while it can be chosen.
+  archivedAt  DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility    Facility          @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  weeklyTimes GroupWeeklyTime[]
+  sessions    Session[]
+
+  /// Lets other facility-owned tables reference a space together with their
+  /// own facility (foreign key on facility_id, space_id), so a row can never
+  /// point at another facility's space.
+  @@unique([facilityId, id])
+  @@map("space")
+}
+
+
+/// Team roles waiting for whoever signs in with this e-mail. Facility-owned.
+/// Only pending invitations are kept: accepting or withdrawing one deletes it.
+model TeamInvitation {
+  id          String             @id @default(uuid()) @db.Uuid
+  facilityId  String             @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  /// Lower-cased, as people's e-mails are.
+  email       String
+  roles       FacilityRoleKind[]
+  invitedById String?            @map("invited_by_id") @db.Uuid
+  /// After this, signing in no longer grants the roles.
+  expiresAt   DateTime           @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility    Facility           @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  invitedBy   Person?            @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([facilityId, email])
+  @@index([email])
+  @@map("team_invitation")
+}
+
+
+enum GroupEnrollmentMode {
+  /// Group members only.
+  MEMBERS
+  /// Single-session drop-ins only.
+  DROP_INS
+  /// Both, sharing one capacity per session.
+  BOTH
+
+  @@map("group_enrollment_mode")
+}
+
+model Group {
+  id             String              @id @default(uuid()) @db.Uuid
+  facilityId     String              @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  namePl         String              @map("name_pl")
+  nameEn         String?             @map("name_en")
+  nameUk         String?             @map("name_uk")
+  /// The description is optional; when there is one, it has a Polish version.
+  descriptionPl  String?             @map("description_pl")
+  descriptionEn  String?             @map("description_en")
+  descriptionUk  String?             @map("description_uk")
+  /// Places per session, at least 1. Never set below the current members.
+  capacity       Int
+  levelId        String              @map("level_id") @db.Uuid
+  enrollmentMode GroupEnrollmentMode @default(MEMBERS) @map("enrollment_mode")
+  /// When a coordinator ended it; null while it runs.
+  endedAt        DateTime?           @map("ended_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility       Facility            @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  level          ProficiencyLevel    @relation(fields: [facilityId, levelId], references: [facilityId, id], onDelete: NoAction)
+  weeklyTimes    GroupWeeklyTime[]
+  coaches        GroupCoach[]
+  memberships    GroupMembership[]
+  sessions       Session[]
+  joinRequests   JoinRequest[]
+
+  /// Lets the group's own tables (and later sessions and requests to join)
+  /// reference a group together with their facility.
+  @@unique([facilityId, id])
+  @@index([facilityId, levelId])
+  @@map("group")
+}
+
+model GroupWeeklyTime {
+  id              String   @id @default(uuid()) @db.Uuid
+  facilityId      String   @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  groupId         String   @map("group_id") @db.Uuid
+  /// ISO day of the week: 1 = Monday … 7 = Sunday.
+  dayOfWeek       Int      @map("day_of_week")
+  /// Local start, in minutes after midnight (18:00 is 1080).
+  startMinute     Int      @map("start_minute")
+  /// Length in minutes; a class ends by midnight of the same day.
+  durationMinutes Int      @map("duration_minutes")
+  spaceId         String   @map("space_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  group           Group    @relation(fields: [facilityId, groupId], references: [facilityId, id], onDelete: Cascade)
+  space           Space    @relation(fields: [facilityId, spaceId], references: [facilityId, id], onDelete: NoAction)
+
+  @@index([facilityId, groupId])
+  @@index([facilityId, spaceId])
+  @@map("group_weekly_time")
+}
+
+model GroupCoach {
+  facilityId String           @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  groupId    String           @map("group_id") @db.Uuid
+  personId   String           @map("person_id") @db.Uuid
+  /// Always COACH (a check in the migration): the role the foreign key needs.
+  coachRole  FacilityRoleKind @default(COACH) @map("coach_role")
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  group      Group            @relation(fields: [facilityId, groupId], references: [facilityId, id], onDelete: Cascade)
+  role       FacilityRole     @relation(fields: [facilityId, personId, coachRole], references: [facilityId, personId, kind], onDelete: NoAction)
+
+  @@id([groupId, personId])
+  @@index([facilityId, personId, coachRole])
+  @@map("group_coach")
+}
+
+model GroupMembership {
+  id         String    @id @default(uuid()) @db.Uuid
+  facilityId String    @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  groupId    String    @map("group_id") @db.Uuid
+  personId   String    @map("person_id") @db.Uuid
+  startsOn   DateTime  @map("starts_on") @db.Date
+  endsOn     DateTime? @map("ends_on") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  group      Group     @relation(fields: [facilityId, groupId], references: [facilityId, id], onDelete: Cascade)
+  person     Person    @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, groupId])
+  @@index([personId])
+  @@map("group_membership")
+}
+
+
+enum SessionClockIssue {
+  /// The clock jumps over this time (spring forward). The session was put at
+  /// the same clock time plus the jump; a coordinator should move or cancel it.
+  NONEXISTENT
+  /// The clock passes this time twice (fall back). The session was put at the
+  /// first of the two; a coordinator should check it.
+  AMBIGUOUS
+
+  @@map("session_clock_issue")
+}
+
+model Session {
+  id                  String             @id @default(uuid()) @db.Uuid
+  facilityId          String             @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  groupId             String             @map("group_id") @db.Uuid
+  /// The weekly time it was generated from. Not a foreign key: a weekly time
+  /// can be removed while its past sessions stay.
+  weeklyTimeId        String             @map("weekly_time_id") @db.Uuid
+  /// Monday of the week (local date) it was generated for. With the weekly
+  /// time, identifies it, so generating twice adds nothing.
+  weekOf              DateTime           @map("week_of") @db.Date
+  localDate           DateTime           @map("local_date") @db.Date
+  startsAt            DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt              DateTime           @map("ends_at") @db.Timestamptz(3)
+  spaceId             String             @map("space_id") @db.Uuid
+  /// Places in this session; the group's capacity unless changed for it.
+  capacity            Int
+  /// Set when its weekly time's clock time doesn't exist or happens twice on
+  /// its date; cleared when a coordinator moves it.
+  clockIssue          SessionClockIssue? @map("clock_issue")
+  /// A coordinator moved it: changes to the weekly time no longer move it.
+  moved               Boolean            @default(false)
+  /// A coordinator changed its coaches for this class only: changes to the
+  /// group's coaches no longer change them.
+  ownCoaches          Boolean            @default(false) @map("own_coaches")
+  /// A coordinator changed its capacity: changes to the group's capacity no
+  /// longer change it.
+  ownCapacity         Boolean            @default(false) @map("own_capacity")
+  cancelled           Boolean            @default(false)
+  cancelledAt         DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility            Facility           @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  group               Group              @relation(fields: [facilityId, groupId], references: [facilityId, id], onDelete: Cascade)
+  space               Space              @relation(fields: [facilityId, spaceId], references: [facilityId, id], onDelete: NoAction)
+  coaches             SessionCoach[]
+  absenceNotices      AbsenceNotice[]
+  enrolments          SessionEnrolment[]
+  joinRequests        JoinRequest[]
+  missedMakeUpCredits MakeUpCredit[]     @relation("MissedSession")
+  /// Make-up credits booked into this session (a place or a waiting request).
+  bookedMakeUpCredits MakeUpCredit[]     @relation("BookedSession")
+
+  @@unique([weeklyTimeId, weekOf])
+  /// Referenced by session_coach, which copies the times and cancelled flag.
+  @@unique([facilityId, id, startsAt, endsAt, cancelled])
+  /// Referenced by absence_notice (a composite key on facility and session).
+  @@unique([facilityId, id])
+  @@index([facilityId, startsAt])
+  @@index([facilityId, groupId, startsAt])
+  @@map("session")
+}
+
+model SessionCoach {
+  facilityId String   @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  sessionId  String   @map("session_id") @db.Uuid
+  personId   String   @map("person_id") @db.Uuid
+  /// Copies of the session's, kept equal by the foreign key (ON UPDATE
+  /// CASCADE), for the exclusion constraint per coach.
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(3)
+  cancelled  Boolean
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  session    Session  @relation(fields: [facilityId, sessionId, startsAt, endsAt, cancelled], references: [facilityId, id, startsAt, endsAt, cancelled], onDelete: Cascade, onUpdate: Cascade)
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, personId])
+  @@index([facilityId, personId])
+  @@map("session_coach")
+}
+
+
+/// Where a request to join a group stands.
+enum JoinRequestStatus {
+  WAITING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  CANCELLED
+
+  @@map("join_request_status")
+}
+
+enum JoinRequestDeclineReason {
+  NO_PLACES
+  COACH_AWAY
+  HOLIDAY_BREAK
+  SUGGEST_OTHER
+  CONTACT_CLUB
+  OTHER
+
+  @@map("join_request_decline_reason")
+}
+
+/// A person asking to join a group. At most one waiting request per person and
+/// group: a partial unique index in the migration. A decline carries a short
+/// reason; a decided request records who decided it and when.
+model JoinRequest {
+  id                String             @id @default(uuid()) @db.Uuid
+  facilityId        String             @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  groupId           String             @map("group_id") @db.Uuid
+  sessionId         String?            @map("session_id") @db.Uuid
+  personId          String             @map("person_id") @db.Uuid
+  status            JoinRequestStatus  @default(WAITING)
+  /// Why it was declined, shown to the person; null otherwise.
+  declineReason     String?            @map("decline_reason")
+  declineReasonCode JoinRequestDeclineReason? @map("decline_reason_code")
+  /// Who accepted or declined it; null while it waits.
+  decidedById       String?            @map("decided_by_id") @db.Uuid
+  /// When it was accepted, declined or withdrawn; null while it waits.
+  decidedAt         DateTime?          @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility          Facility           @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  group             Group              @relation(fields: [facilityId, groupId], references: [facilityId, id], onDelete: Cascade)
+  session           Session?           @relation(fields: [facilityId, sessionId], references: [facilityId, id], onDelete: Cascade)
+  person            Person             @relation("JoinRequestPerson", fields: [personId], references: [id], onDelete: Cascade)
+  decidedBy         Person?            @relation("JoinRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  /// The place this request gave a person in its session, once accepted.
+  sessionEnrolments SessionEnrolment[]
+  makeUpCreditId    String?            @map("make_up_credit_id") @db.Uuid
+  makeUpCredit      MakeUpCredit?      @relation(fields: [facilityId, makeUpCreditId], references: [facilityId, id], onDelete: NoAction)
+
+  @@index([facilityId, groupId, status, createdAt])
+  @@index([facilityId, sessionId, status, createdAt])
+  @@index([personId])
+  @@map("join_request")
+}
+
+
+/// Whether an absence notice still stands.
+enum AbsenceNoticeStatus {
+  ACTIVE
+  WITHDRAWN
+
+  @@map("absence_notice_status")
+}
+
+/// Someone will miss one session of a group they are in. Given by the member
+/// themselves, the group's coach or a coordinator. In time (given at least the
+/// facility's notice period before the session starts) frees the member's place
+/// in that session; a late notice doesn't. At most one active notice per person
+/// and session: a partial unique index in the migration.
+model AbsenceNotice {
+  id            String              @id @default(uuid()) @db.Uuid
+  facilityId    String              @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  sessionId     String              @map("session_id") @db.Uuid
+  /// Who misses the session.
+  personId      String              @map("person_id") @db.Uuid
+  /// Who gave it: the member, the group's coach or a coordinator.
+  givenById     String              @map("given_by_id") @db.Uuid
+  givenAt       DateTime            @map("given_at") @db.Timestamptz(3)
+  /// Whether it was given at least the facility's notice period before the
+  /// session started. Decided when given and never changed afterwards.
+  inTime        Boolean             @map("in_time")
+  status        AbsenceNoticeStatus @default(ACTIVE)
+  /// When it was withdrawn and by whom; null while it stands.
+  withdrawnAt   DateTime?           @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnById String?             @map("withdrawn_by_id") @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility      Facility            @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  session       Session             @relation(fields: [facilityId, sessionId], references: [facilityId, id], onDelete: Cascade)
+  person        Person              @relation("AbsenceNoticePerson", fields: [personId], references: [id], onDelete: Cascade)
+  givenBy       Person              @relation("AbsenceNoticeGiver", fields: [givenById], references: [id], onDelete: NoAction)
+  withdrawnBy   Person?             @relation("AbsenceNoticeWithdrawer", fields: [withdrawnById], references: [id], onDelete: SetNull)
+  makeUpCredit  MakeUpCredit?
+
+  @@unique([facilityId, id])
+  @@index([facilityId, sessionId])
+  @@index([personId])
+  @@map("absence_notice")
+}
+
+
+/// What kind of place a session enrolment is.
+enum SessionEnrolmentKind {
+  /// A place for one session: a drop-in, or a place accepted from the requests
+  /// to join that session.
+  DROP_IN
+  MAKE_UP
+
+  @@map("session_enrolment_kind")
+}
+
+/// A place in one session that isn't a group membership. Cancelled, never
+/// deleted. At most one active place per person and session: a partial unique
+/// index in the migration. `joinRequestId` is set when a request to join the
+/// session gave the place. Someone who joins the group takes their membership's
+/// place instead, so their rows for the sessions it covers are cancelled.
+model SessionEnrolment {
+  id             String               @id @default(uuid()) @db.Uuid
+  facilityId     String               @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  sessionId      String               @map("session_id") @db.Uuid
+  personId       String               @map("person_id") @db.Uuid
+  kind           SessionEnrolmentKind
+  /// The request to join the session this place came from, if any.
+  joinRequestId  String?              @map("join_request_id") @db.Uuid
+  /// When it was cancelled; null while it stands.
+  cancelledAt    DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility       Facility             @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  session        Session              @relation(fields: [facilityId, sessionId], references: [facilityId, id], onDelete: Cascade)
+  person         Person               @relation(fields: [personId], references: [id], onDelete: Cascade)
+  joinRequest    JoinRequest?         @relation(fields: [joinRequestId], references: [id], onDelete: SetNull)
+  makeUpCreditId String?              @map("make_up_credit_id") @db.Uuid
+  makeUpCredit   MakeUpCredit?        @relation(fields: [facilityId, makeUpCreditId], references: [facilityId, id], onDelete: NoAction)
+
+  @@index([facilityId, sessionId])
+  @@index([personId])
+  @@map("session_enrolment")
+}
+
+
+/// Why a make-up credit was given.
+enum MakeUpCreditSource {
+  IN_TIME_NOTICE
+  /// A late notice that a coach or a coordinator granted a credit for.
+  LATE_NOTICE_GRANTED
+  /// A session the facility cancelled and credited to its members.
+  SESSION_CANCELLED
+
+  @@map("make_up_credit_source")
+}
+
+/// Where a make-up credit stands. A credit is UNUSED until it is booked; a
+/// booked one is BOOKED until its booking is cancelled (back to UNUSED, or USED
+/// when cancelled after the deadline).
+enum MakeUpCreditStatus {
+  UNUSED
+  BOOKED
+  USED
+  WITHDRAWN
+
+  @@map("make_up_credit_status")
+}
+
+/// A credit to make up one missed class in another group. The missed session's
+/// local date and the expiry date are kept as dates, so the expiry is read from
+/// the data, not computed from the current settings. At most one credit per
+/// absence notice: a unique key in the migration. A booking names the session
+/// it is for, and the place or request that holds it names the credit back.
+model MakeUpCredit {
+  id              String             @id @default(uuid()) @db.Uuid
+  facilityId      String             @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  /// Whose credit it is.
+  personId        String             @map("person_id") @db.Uuid
+  source          MakeUpCreditSource
+  /// The notice that gave it; null for a credit from a cancelled session.
+  absenceNoticeId String?            @map("absence_notice_id") @db.Uuid
+  /// The session that was missed.
+  missedSessionId String             @map("missed_session_id") @db.Uuid
+  missedOn        DateTime           @map("missed_on") @db.Date
+  expiresOn       DateTime           @map("expires_on") @db.Date
+  status          MakeUpCreditStatus @default(UNUSED)
+  /// The session the credit is booked into, while BOOKED; null otherwise.
+  bookedSessionId String?            @map("booked_session_id") @db.Uuid
+  /// When it was booked, while BOOKED.
+  bookedAt        DateTime?          @map("booked_at") @db.Timestamptz(3)
+  /// When it was used (cancelled after the deadline); null otherwise.
+  usedAt          DateTime?          @map("used_at") @db.Timestamptz(3)
+  /// When it was withdrawn with its notice; null otherwise.
+  withdrawnAt     DateTime?          @map("withdrawn_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility        Facility           @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  person          Person             @relation(fields: [personId], references: [id], onDelete: Cascade)
+  absenceNotice   AbsenceNotice?     @relation(fields: [facilityId, absenceNoticeId], references: [facilityId, id], onDelete: Cascade)
+  missedSession   Session            @relation("MissedSession", fields: [facilityId, missedSessionId], references: [facilityId, id], onDelete: Cascade)
+  bookedSession   Session?           @relation("BookedSession", fields: [facilityId, bookedSessionId], references: [facilityId, id], onDelete: NoAction)
+  /// The place this credit gave, while it is booked as a place.
+  enrolments      SessionEnrolment[]
+  /// The waiting request this credit is held by, while it is booked as a request.
+  joinRequests    JoinRequest[]
+
+  /// Lets the links from session_enrolment and join_request reference a credit
+  /// together with their facility.
+  @@unique([facilityId, id])
+  @@unique([facilityId, absenceNoticeId])
+  @@index([facilityId, personId, status])
+  @@index([facilityId, missedSessionId])
+  @@index([facilityId, bookedSessionId])
+  @@index([personId])
+  @@map("make_up_credit")
+}
+
+
+/// What a notification tells its recipient about. Later kinds are added with
+/// ALTER TYPE in their own migration.
+enum NotificationKind {
+  /// Their request to join a group was accepted.
+  JOIN_REQUEST_ACCEPTED
+  /// Their request to join a group was declined, with the reason.
+  JOIN_REQUEST_DECLINED
+  /// A coach or coordinator added them to a group.
+  ADDED_TO_GROUP
+  /// A coordinator gave them team roles (someone who already had an account).
+  ADDED_TO_TEAM
+  /// A coordinator moved a session they are on or coach.
+  SESSION_MOVED
+  /// A coordinator cancelled a session they are on or coach.
+  SESSION_CANCELLED
+  /// The weekly time of a group they are in or coach changed.
+  GROUP_TIME_CHANGED
+  /// A group they are in or coach ended.
+  GROUP_ENDED
+  SESSION_REQUEST_ACCEPTED
+  /// Their request for a place in a session was declined, with the reason.
+  SESSION_REQUEST_DECLINED
+
+  @@map("notification_kind")
+}
+
+/// Where a notification stands. Failed ones are kept, with their last error.
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+
+  @@map("notification_status")
+}
+
+/// One e-mail to one person, waiting to be sent (or sent, or failed). Never
+/// deleted, so what was sent stays on record.
+model NotificationQueue {
+  id         String             @id @default(uuid()) @db.Uuid
+  facilityId String             @default(dbgenerated("current_facility_id()")) @map("facility_id") @db.Uuid
+  personId   String             @map("person_id") @db.Uuid
+  kind       NotificationKind
+  /// What the kind's text needs: names as they were when the change was made,
+  /// times as ISO 8601 instants (src/lib/notifications/notification-kinds.ts).
+  params     Json
+  status     NotificationStatus @default(QUEUED)
+  /// How many times sending was tried.
+  attempts   Int                @default(0)
+  /// Why the last try failed; set for failed messages.
+  lastError  String?            @map("last_error")
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When it was sent; null until then.
+  sentAt     DateTime?          @map("sent_at") @db.Timestamptz(3)
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  facility   Facility           @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  person     Person             @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, status, createdAt])
+  @@index([personId])
+  @@map("notification_queue")
+}

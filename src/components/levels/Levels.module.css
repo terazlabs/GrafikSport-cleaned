@@ -1,0 +1,62 @@
+.list {
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.name:hover {
+  color: var(--color-brand);
+}
+
+.move {
+  margin: 0;
+}
+
+/* An outlined square: the same control as a secondary button, sized to the touch target. */
+.moveButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.moveButton svg {
+  display: block;
+  flex: none;
+}
+
+.moveButton:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.moveButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+}

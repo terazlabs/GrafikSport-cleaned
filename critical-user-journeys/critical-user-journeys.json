@@ -1,0 +1,922 @@
+{
+  "project": {
+    "name": "GrafikSport",
+    "description": "Schedules, classes and sign-ups for sport facilities."
+  },
+  "lang": "en",
+  "personas": [
+    {
+      "id": "everyone",
+      "label": "Everyone"
+    },
+    {
+      "id": "member",
+      "label": "Member and parent"
+    },
+    {
+      "id": "coach",
+      "label": "Coach"
+    },
+    {
+      "id": "coordinator",
+      "label": "Coordinator"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "J01",
+      "title": "Account: sign up, confirm, sign in, reset password",
+      "persona": "everyone",
+      "goal": "A person creates an account or returns to it, and then sees the facilities they belong to.",
+      "status": "partial",
+      "why_critical": [
+        "Access to facility data starts at sign-in (constraint 2)",
+        "Personal data sits behind the account (constraint 3)",
+        "Google sign-in is built but off until production has a Google client; the e-mail provider must be connected before real people sign up"
+      ],
+      "decided": [
+        "Better Auth for sign-in, e-mail and password, and Google",
+        "PHASE-001 AC3: people can sign up and sign in with e-mail and password",
+        "Turn on Google sign-in in production (backlog)",
+        "Choose and connect an e-mail provider (backlog)"
+      ],
+      "built": [
+        "src/app/sign-up, src/app/sign-in, src/app/forgot-password, src/app/reset-password",
+        "src/messages/en.json: Account (signIn, signUp, forgotPassword, resetPassword, errors)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/sign-in.spec.ts",
+          "title": "signs up, confirms the e-mail, signs out and in again, in <locale>"
+        },
+        {
+          "file": "e2e/sign-in.spec.ts",
+          "title": "resets a forgotten password from the e-mailed link"
+        },
+        {
+          "file": "e2e/sign-in.spec.ts",
+          "title": "refuses a wrong password, and slows down repeated tries"
+        },
+        {
+          "file": "e2e/sign-in.spec.ts",
+          "title": "doesn't open a facility for someone signed out"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Person opens 'Sign in'\"]) --> has{\"Has an account?\"}",
+        "    signin[\"'Sign in' with e-mail and password\"]",
+        "    has -- \"'New here?'\" --> reg[\"'Create an account': name, e-mail, password\"]",
+        "    reg --> check[\"'Check your e-mail': open the link to confirm\"]",
+        "    check --> signin",
+        "    has -- \"Yes\" --> signin",
+        "    has -- \"Uses Google\" --> google[\"'Continue with Google'\"]:::planned",
+        "    signin --> ok{\"E-mail and password correct?\"}",
+        "    ok -- \"No\" --> wrong[\"'Wrong e-mail or password.' After repeated tries: 'Too many attempts.'\"]",
+        "    wrong --> signin",
+        "    signin -- \"'Forgot your password?'\" --> reset[\"Link by e-mail, valid one hour: 'Choose a new password'\"]",
+        "    reset --> signin",
+        "    ok -- \"Yes\" --> home([\"'Your facilities'\"])",
+        "    google --> home"
+      ]
+    },
+    {
+      "id": "J02",
+      "title": "Ask to join a group",
+      "persona": "member",
+      "goal": "A member or parent asks for a place in a group, creating an account first if needed, and waits for the coach's answer.",
+      "status": "built",
+      "why_critical": [
+        "Self-service sign-up (success criterion 3)",
+        "Only the group's coach or a coordinator adds people; everyone else sends a request (constraint 1)"
+      ],
+      "decided": [
+        "Only the coach or a coordinator adds people to a group",
+        "Each group takes members, drop-ins, or both",
+        "PHASE-002 AC4: people can ask to join a group; coaches and coordinators decide",
+        "GOALS.md: members need to see groups and their levels and ask to join one",
+        "Return to the join link after sign-in"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/join",
+        "src/messages/en.json: JoinRequests (ask, askedNotice, alreadyWaitingNotice, dropInsNotice)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/join-requests.spec.ts",
+          "title": "someone asks to join a group, and its coach accepts from the next class"
+        },
+        {
+          "file": "e2e/join-requests.spec.ts",
+          "title": "signs in from the join page and lands back on it"
+        },
+        {
+          "file": "e2e/join-requests.spec.ts",
+          "title": "creates an account from the join page, and lands back on it after confirming"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Person opens 'Ask to join a group'\"]) --> acc{\"Signed in?\"}",
+        "    acc -- \"No, has an account\" --> signin[\"Sign in, then back on the join page\"]",
+        "    acc -- \"No account yet\" --> create[\"Create an account; after confirming, back on the join page\"]",
+        "    acc -- \"Yes\" --> list[\"Groups open to join, with their levels\"]",
+        "    signin --> list",
+        "    create --> list",
+        "    list --> mode{\"Group takes members?\"}",
+        "    mode -- \"Drop-ins only\" --> dropin([\"'This group takes drop-ins only, so it takes no members.' See J04\"])",
+        "    mode -- \"Yes\" --> already{\"Already in the group, or a request waiting?\"}",
+        "    already -- \"Yes\" --> notice([\"'You are already in this group.' or 'You already have a request waiting for this group.'\"])",
+        "    already -- \"No\" --> ask[\"'Ask to join'\"]",
+        "    ask --> sent[\"'Your request has been sent. You will see the answer here.'\"]",
+        "    sent --> wait([\"Group's coach or a coordinator decides: J03\"])"
+      ]
+    },
+    {
+      "id": "J03",
+      "title": "Coach decides a request to join",
+      "persona": "coach",
+      "goal": "The group's coach or a coordinator accepts or declines a request, and the person sees the answer and any reason.",
+      "status": "built",
+      "why_critical": [
+        "Nobody joins beyond capacity without a coach's or coordinator's acceptance (constraint 1, success criterion 2)",
+        "A declined person always sees the reason"
+      ],
+      "decided": [
+        "Only the coach or a coordinator adds people to a group",
+        "The coach or a coordinator can accept a request beyond capacity",
+        "A membership may take a class beyond its capacity",
+        "PHASE-002 AC4: people can ask to join a group; coaches and coordinators decide",
+        "GOALS.md: coaches accept or decline requests, including beyond capacity"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/inbox, src/app/facilities/[facilityId]/requests, src/app/facilities/[facilityId]/groups/[groupId]",
+        "src/messages/en.json: Inbox, JoinRequests (accept, decline, beyondLabel), DeclineReasons, Notification.joinRequestAccepted and joinRequestDeclined"
+      ],
+      "tests": [
+        {
+          "file": "e2e/join-requests.spec.ts",
+          "title": "someone asks to join a group, and its coach accepts from the next class"
+        },
+        {
+          "file": "e2e/join-requests.spec.ts",
+          "title": "a coach declines a request with a reason, and the requester sees it"
+        },
+        {
+          "file": "e2e/today-and-my-week.spec.ts",
+          "title": "the coach declines a request to join with 'Other' and a typed reason, and the requester sees it"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Group's coach or a coordinator opens 'Requests'\"]) --> req[\"Request: the person's name, the group, its free places\"]",
+        "    req --> decide{\"'Accept' or 'Decline'?\"}",
+        "    decide -- \"Accept\" --> full{\"Group full?\"}",
+        "    full -- \"No\" --> joined[\"'Accepted. They are in the group from its next class.'\"]",
+        "    full -- \"Yes\" --> tick[\"Tick 'Accept even though the group is full'\"]",
+        "    tick --> joined",
+        "    joined --> over[\"A class that is already full may go 'over the limit'\"]",
+        "    joined --> mailA([\"E-mail: 'Your request to join … was accepted'\"])",
+        "    decide -- \"Decline\" --> reason[\"Reason from the list, or 'Other (write your own)'\"]",
+        "    reason --> mailD([\"Person sees 'Reason: …' and gets an e-mail\"])"
+      ]
+    },
+    {
+      "id": "J04",
+      "title": "Book a single class, or request it when full",
+      "persona": "member",
+      "goal": "A drop-in signs up for one class. If it is full, the request waits and takes the first place that frees.",
+      "status": "partial",
+      "why_critical": [
+        "A single class takes a sign-up straight away while it has room (constraint 1)",
+        "A freed place goes to a waiting request automatically, and only one person gets the last place",
+        "No end-to-end test covers the drop-in flow yet"
+      ],
+      "decided": [
+        "Each group takes members, drop-ins, or both",
+        "Requests to join replace the waitlist; freed places fill automatically",
+        "PRINCIPLES.md: constraint 1",
+        "PHASE-003 AC4 (done): drop-ins, requests for a full class and freed places work as decided"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/sessions/[sessionId]",
+        "src/messages/en.json: Sessions.bookings (signUp, asked, yourPlace, withdraw, cancelPlace), Notification.sessionRequestAccepted"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Person opens a class of a group that takes drop-ins\"]) --> on{\"Already on the list?\"}",
+        "    on -- \"As a group member\" --> member([\"'You are on this class's list as a member of its group.'\"])",
+        "    on -- \"No\" --> room{\"Free place in the class?\"}",
+        "    placed([\"'You have a place in this class as a drop-in.'\"])",
+        "    room -- \"Yes\" --> signup[\"'Sign up for this class'\"]",
+        "    signup --> placed",
+        "    room -- \"No, full\" --> asked[\"'The class is full. Your request to join it is waiting.'\"]",
+        "    asked --> freed{\"A place frees before the class?\"}",
+        "    freed -- \"Yes\" --> auto[\"The waiting request gets it automatically; e-mail 'You have a place in …'\"]",
+        "    auto --> placed",
+        "    asked -- \"Coach or coordinator accepts\" --> beyond[\"Accepted beyond the limit\"]",
+        "    beyond --> placed",
+        "    asked -- \"Changes their mind\" --> withdraw([\"'Withdraw my request'\"])",
+        "    placed --> cancel([\"'Cancel my place' any time before the class starts\"])"
+      ]
+    },
+    {
+      "id": "J05",
+      "title": "Give or withdraw an absence notice",
+      "persona": "member",
+      "goal": "A member says in advance that they will miss a class. In time, the place frees and they get a make-up credit (used in J17).",
+      "status": "partial",
+      "why_critical": [
+        "The notice is the only record of missing a class: attendance isn't tracked",
+        "The deadline decides who gets a make-up credit, so it must hold exactly (testing value: absence-notice deadlines)",
+        "Phase 3 AC2 is still open"
+      ],
+      "decided": [
+        "Absence notice before a per-facility deadline; coaches and coordinators can give one too",
+        "Attendance isn't tracked",
+        "PHASE-003 AC2 (open): notices are given, marked in time or late, and withdrawn by the right people",
+        "GOALS.md: members give advance notice when they'll miss a class",
+        "PRODUCT/CORE-VIEWS.md: view 2, my week"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/my-week",
+        "src/messages/en.json: MyWeek (inTimeUntil, miss, comingAfterAll, lateNoCredit), Absences.problems, Booking.outcomes"
+      ],
+      "tests": [
+        {
+          "file": "e2e/today-and-my-week.spec.ts",
+          "title": "the member gives an absence notice in time and withdraws it while the place is free"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Member opens 'My week'\"]) --> next[\"Upcoming class shows 'In time until …'\"]",
+        "    next --> miss[\"'I'll miss this'\"]",
+        "    miss --> started{\"Class already started?\"}",
+        "    started -- \"Yes\" --> refused([\"'The class has already started.'\"])",
+        "    started -- \"No\" --> deadline{\"At least the facility's notice period before the class?\"}",
+        "    deadline -- \"Yes\" --> intime[\"'Absence: in time': the place frees and one make-up credit is given (J17)\"]",
+        "    deadline -- \"No\" --> late[\"'Absence: late': 'Late, no make-up credit'\"]",
+        "    late --> grant([\"The coach or a coordinator may grant a credit (J06)\"])",
+        "    intime --> back{\"'Coming after all'?\"}",
+        "    back -- \"Freed place still free, credit unused\" --> withdrawn([\"'Notice withdrawn. Your place is yours again.'\"])",
+        "    back -- \"Place taken, or credit booked\" --> stuck([\"The notice can't be withdrawn\"])"
+      ]
+    },
+    {
+      "id": "J06",
+      "title": "Coach's day: who is coming, absences",
+      "persona": "coach",
+      "goal": "On court, the coach sees who is coming and who has given notice, gives notices for members, grants credits for late notices and books make-ups.",
+      "status": "partial",
+      "why_critical": [
+        "There is no attendance record, so the list of who is coming is the coach's only guide on court (core value 3)",
+        "Only the group's coach or a coordinator can give a notice for a member or grant a credit for a late notice",
+        "Phase 3 AC7 is still open; notes on members are not built yet (J20)"
+      ],
+      "decided": [
+        "The group's coach gives notices for its members; a coordinator for anyone",
+        "Make-up credits in other groups' classes",
+        "PHASE-003 AC7 (open): the coach's today screen works at phone width in all three languages",
+        "GOALS.md: coaches see upcoming classes, who's coming and who has given notice, and record absences",
+        "PRODUCT/CORE-VIEWS.md: view 1, coach's today",
+        "Coach's today and member's my week"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/today, src/app/facilities/[facilityId]/today/[sessionId], src/app/facilities/[facilityId]/today/[sessionId]/people/[personId]",
+        "src/messages/en.json: Today (whoTitle, absencesTitle, grantButton, giveLaterButton, bookButton)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/today-and-my-week.spec.ts",
+          "title": "the coach sees who is coming, with drop-in and make-up badges, and the absence under absences"
+        },
+        {
+          "file": "e2e/today-and-my-week.spec.ts",
+          "title": "the coach declines a request to join with 'Other' and a typed reason, and the requester sees it"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coach opens 'Today'\"]) --> classes[\"'Today's classes'\"]",
+        "    classes --> one[\"Opens a class: time, court, level, places taken\"]",
+        "    one --> who[\"'Who is coming': 'Group member', 'Drop-in', 'Make-up'\"]",
+        "    one --> absent[\"'Absences': 'In time' or 'Late'\"]",
+        "    one --> requests([\"'Requests to join': decide as in J03\"])",
+        "    one --> book[\"'Book make-up' into this class with a member's credit; if full, it becomes a request\"]",
+        "    who --> person[\"Opens a person\"]",
+        "    absent --> person",
+        "    person --> counts[\"'Absences and credits' this month, 'Unused make-up credits'\"]",
+        "    person --> later[\"'Give absence notice' for a later class of this group\"]",
+        "    person --> islate{\"Their notice was late?\"}",
+        "    islate -- \"Yes\" --> grant([\"'Grant a make-up credit'\"])",
+        "    person --> notes[\"Notes on the member (J20)\"]:::planned"
+      ]
+    },
+    {
+      "id": "J07",
+      "title": "Set up the facility: rules, spaces, levels, groups",
+      "persona": "coordinator",
+      "goal": "The coordinator sets the absence rules, courts and rooms, levels and weekly groups before the schedule starts.",
+      "status": "partial",
+      "why_critical": [
+        "A trusted schedule needs correct courts, levels and times (success criterion 2)",
+        "A court or coach is never booked twice (constraint 1)",
+        "The absence settings have no end-to-end test"
+      ],
+      "decided": [
+        "Groups meet weekly at fixed times",
+        "Every group has a proficiency level",
+        "A class uses one space and one or more coaches",
+        "Each group takes members, drop-ins, or both",
+        "Facility-written text in Polish, English and Ukrainian optional",
+        "Per-facility notice period and make-up validity",
+        "PHASE-002 AC1 and AC2: a coordinator sets up the facility; groups with weekly times",
+        "PHASE-002 AC3: classes follow the weekly times, in the facility's local time, never double-booked",
+        "PHASE-003 AC1 (done): a facility sets its notice period and make-up validity"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/settings, src/app/facilities/[facilityId]/spaces, src/app/facilities/[facilityId]/levels, src/app/facilities/[facilityId]/groups/new",
+        "src/messages/en.json: FacilitySettings.absence, Spaces, Levels, Groups (weeklyTimes, problems.spaceTaken, problems.coachTaken)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/facility-spaces.spec.ts",
+          "title": "a coordinator adds, renames and archives spaces, and renames the facility"
+        },
+        {
+          "file": "e2e/levels.spec.ts",
+          "title": "a coordinator adds, reorders, renames and removes levels, in English"
+        },
+        {
+          "file": "e2e/groups.spec.ts",
+          "title": "a coordinator creates a group meeting on Tuesdays and Thursdays, in English"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coordinator opens 'More', then 'Facility settings'\"]) --> name[\"Facility name; the time zone is set by the operator\"]",
+        "    name --> absence[\"'Absences and make-ups': notice period in hours, make-up validity in days\"]",
+        "    absence --> spaces[\"'Courts and spaces': add, rename, archive\"]",
+        "    spaces --> levels[\"'Proficiency levels': add, reorder, rename, remove\"]",
+        "    levels --> group[\"'New group': name in Polish, level, coaches, capacity, who can join\"]",
+        "    group --> times[\"'Weekly times': day, start, end, court or space\"]",
+        "    times --> clash{\"Court or coach taken at that time, or the times overlap?\"}",
+        "    clash -- \"Yes\" --> fix[\"'Another group uses that court or space at that time.' Not saved\"]",
+        "    fix --> times",
+        "    clash -- \"No\" --> saved([\"Group created; its classes appear in 'Schedule' in the facility's local time\"])"
+      ]
+    },
+    {
+      "id": "J08",
+      "title": "Add team members and people to groups",
+      "persona": "coordinator",
+      "goal": "The coordinator gives people their roles, and the coach or a coordinator adds people to a group. An address without an account gets an invitation.",
+      "status": "built",
+      "why_critical": [
+        "Only the group's coach or a coordinator adds people to a group (constraint 1)",
+        "An unknown address is never refused: it gets an invitation. The owner accepted that the known-account reply differs"
+      ],
+      "decided": [
+        "Known accounts are added at once, unknown addresses get an invitation",
+        "Only the coach or a coordinator adds people to a group",
+        "Invite by e-mail without an account",
+        "PHASE-002 AC1: a coordinator can set up their facility"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/team, src/app/facilities/[facilityId]/groups/[groupId]",
+        "src/messages/en.json: Team.add (added, invited), Team.invitations, JoinRequests (addTitle, added, invitedNotice)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/team.spec.ts",
+          "title": "a coordinator adds a coach with an account, and invites someone without one"
+        },
+        {
+          "file": "e2e/groups.spec.ts",
+          "title": "a coordinator adds an existing person to a group by e-mail"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coordinator opens 'More', then the team\"]) --> add[\"'Add someone': e-mail and roles\"]",
+        "    add --> acc{\"Address has an account?\"}",
+        "    acc -- \"Yes\" --> onteam([\"'… is on the team now. We've let them know by e-mail.'\"])",
+        "    acc -- \"No\" --> inv[\"'We've e-mailed an invitation …' valid for a set number of days\"]",
+        "    inv --> joined([\"Roles granted when they sign up and confirm the address\"])",
+        "    start2([\"Group's coach or a coordinator opens a group\"]) --> addm[\"'Add a member': e-mail of the person\"]",
+        "    addm --> acc2{\"Address has an account?\"}",
+        "    acc2 -- \"Yes\" --> ingroup([\"'Added. They are in the group from its next class.'\"])",
+        "    acc2 -- \"No\" --> inv2[\"'An invitation has been sent by e-mail.'\"]",
+        "    inv2 --> later([\"Can be added once they sign up with that address\"])"
+      ]
+    },
+    {
+      "id": "J09",
+      "title": "Change or remove a role; the last coordinator stays",
+      "persona": "coordinator",
+      "goal": "The coordinator changes someone's roles without leaving the facility without a coordinator, or a group or class without a coach.",
+      "status": "built",
+      "why_critical": [
+        "A facility must always keep at least one coordinator, or nobody can manage it",
+        "Removing a coach must not leave a running group or a future class without one"
+      ],
+      "decided": [
+        "Coaches, staff and coordinators",
+        "Remove a coach from future classes",
+        "A class has one or more coaches"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/team/[personId]",
+        "src/messages/en.json: Team (lastCoordinator, coachesGroups, classesNeedCoach, futureClasses)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/team.spec.ts",
+          "title": "the last coordinator can't give up coordinator rights"
+        },
+        {
+          "file": "e2e/team.spec.ts",
+          "title": "taking the Coach role from someone with future classes asks first, in a dialog"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coordinator opens the team and a person\"]) --> change{\"Which role changes?\"}",
+        "    change -- \"Coordinator rights\" --> last{\"Last coordinator?\"}",
+        "    last -- \"Yes\" --> refuse([\"Refused: the facility needs one coordinator\"])",
+        "    last -- \"No\" --> saved([\"Rights removed\"])",
+        "    change -- \"Coach role\" --> group{\"Coaches a running group?\"}",
+        "    group -- \"Yes\" --> block([\"Refused: give the group another coach first\"])",
+        "    group -- \"No\" --> future{\"Has future classes?\"}",
+        "    future -- \"Yes\" --> ask[\"A dialog asks what happens to those classes\"]",
+        "    ask --> confirm{\"Coordinator confirms?\"}",
+        "    confirm -- \"Yes\" --> removed([\"Coach role removed\"])",
+        "    confirm -- \"No\" --> kept([\"Role kept\"])",
+        "    future -- \"No\" --> removed"
+      ]
+    },
+    {
+      "id": "J10",
+      "title": "Read the schedule: day, week, month",
+      "persona": "coordinator",
+      "goal": "The coordinator reads the schedule at the right zoom level and spots problems without guessing. Members see the same schedule read-only.",
+      "status": "built",
+      "why_critical": [
+        "The schedule has to be trusted (success criterion 2)",
+        "Problems are marked in words, not only by colour, including daylight-saving clock changes"
+      ],
+      "decided": [
+        "PHASE-003 AC8 (done): the coordinator's schedule has day, week and month views",
+        "All times in the facility's local time, same clock time across daylight saving",
+        "PRODUCT/CORE-VIEWS.md: view 3, the schedule",
+        "Schedule day and month views"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/schedule",
+        "src/messages/en.json: Sessions (viewSwitch, filters, overLimit, noCoach, clockIssues, panelReadOnly)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/schedule-views.spec.ts",
+          "title": "switches between day, week and month, keeps the date and filters, marks problems in words, and refuses a move onto a busy court"
+        },
+        {
+          "file": "e2e/sessions.spec.ts",
+          "title": "a member sees the schedule in Polish, without the list or changes"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coordinator opens 'Schedule'\"]) --> week[\"Opens on the current week\"]",
+        "    week --> view{\"'Show the schedule as'\"}",
+        "    view -- \"'Day'\" --> day[\"Courts as columns, hours down the side\"]",
+        "    view -- \"'Week'\" --> wk[\"Days across\"]",
+        "    view -- \"'Month'\" --> mon[\"Classes per day, 'needs attention' counts\"]",
+        "    day --> filt[\"'Filters': coach, level, court or space\"]",
+        "    wk --> filt",
+        "    mon --> filt",
+        "    filt --> keep[\"Date and filters stay when the view changes\"]",
+        "    keep --> prob{\"A class has a problem?\"}",
+        "    prob -- \"Yes\" --> mark[\"Marked in words: 'Over the limit', 'No coach', clock change\"]",
+        "    prob -- \"No\" --> done([\"Schedule readable on a phone\"])",
+        "    mark --> done"
+      ]
+    },
+    {
+      "id": "J11",
+      "title": "Change a class: move, places, coaches, cancel",
+      "persona": "coordinator",
+      "goal": "The coordinator moves, resizes or cancels one class, or changes its coaches, without a double booking and with everyone affected told.",
+      "status": "partial",
+      "why_critical": [
+        "A busy court or coach is never booked twice (constraint 1)",
+        "Nobody is removed automatically: places can't drop below the people on the list",
+        "Cancelling affects every person on the list and their credits; Phase 3 AC5 is still open"
+      ],
+      "decided": [
+        "Moving, cancelling and resizing classes",
+        "A class uses one space and one or more coaches",
+        "PRINCIPLES.md: constraint 1",
+        "PHASE-003 AC5 (open): cancellations, moves and weekly-time changes keep members informed and give credits as the facility chooses",
+        "Session changes, credits and notices"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/sessions/[sessionId], src/app/facilities/[facilityId]/schedule",
+        "src/messages/en.json: Sessions (move, scopeOnce, scopePermanent, capacityHint, cancelCreditYes, cancelCreditNo), Notification.sessionMoved and sessionCancelled"
+      ],
+      "tests": [
+        {
+          "file": "e2e/sessions.spec.ts",
+          "title": "a coordinator sees next week's class, its list, and moves, resizes and cancels it"
+        },
+        {
+          "file": "e2e/schedule-views.spec.ts",
+          "title": "switches between day, week and month, keeps the date and filters, marks problems in words, and refuses a move onto a busy court"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coordinator opens a class from 'Schedule'\"]) --> act{\"'Change this class'\"}",
+        "    cancelled([\"Cancelled: places and requests end, everyone is told by e-mail, court and coaches are free\"])",
+        "    act -- \"'Move class'\" --> move[\"New date, start, end or court\"]",
+        "    move --> busy{\"Court or a coach busy then?\"}",
+        "    busy -- \"Yes\" --> refuse([\"'That court or space is already in use at that time.'\"])",
+        "    busy -- \"No\" --> moved([\"Everyone keeps their place and is told by e-mail; anyone who can't come cancels\"])",
+        "    act -- \"'Change the coaches'\" --> scope{\"'Change them for'\"}",
+        "    scope -- \"'This class only'\" --> once([\"Substitute for this class\"])",
+        "    scope -- \"'The whole group, from now on'\" --> perm([\"The group's coach changes\"])",
+        "    act -- \"'Change the number of places'\" --> fewer{\"Fewer than the people on the list?\"}",
+        "    fewer -- \"Yes\" --> nofewer([\"'There can't be fewer places than people on the list.'\"])",
+        "    fewer -- \"No\" --> resized([\"Places saved\"])",
+        "    act -- \"'Cancel this class…'\" --> credit{\"'Make-up credit for the members'\"}",
+        "    credit -- \"'Yes, give each member a make-up credit'\" --> cancelled",
+        "    credit -- \"'No, only give back the make-up credits booked here'\" --> cancelled"
+      ]
+    },
+    {
+      "id": "J12",
+      "title": "Switch facility",
+      "persona": "everyone",
+      "goal": "A person with roles at several facilities moves between them with one login, and sees only the facility they have chosen.",
+      "status": "partial",
+      "why_critical": [
+        "One login for several facilities, with each facility's data kept apart (constraint 2)",
+        "No end-to-end test covers switching"
+      ],
+      "decided": [
+        "One login, many facilities",
+        "PRINCIPLES.md: constraint 2",
+        "PRODUCT/CORE-VIEWS.md: facility switcher",
+        "Navigation by role"
+      ],
+      "built": [
+        "src/app (home), src/app/facilities/[facilityId]",
+        "src/messages/en.json: Shell.switchFacility, Home (facilitiesHeading, noFacilities), Facility.yourRoles"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Person signs in\"]) --> any{\"At any facility?\"}",
+        "    any -- \"No\" --> empty([\"'You are not at any facility yet.'\"])",
+        "    any -- \"Yes\" --> home[\"'Your facilities'\"]",
+        "    bar[\"Facility bar: 'Switch facility'\"] --> home",
+        "    home --> pick[\"Picks a facility\"]",
+        "    pick --> roles[\"'Your roles here' decide the menu\"]",
+        "    roles --> only([\"Sees only this facility's data, and only the details shared with it\"])"
+      ]
+    },
+    {
+      "id": "J13",
+      "title": "Parent manages a child; a teen gets a login",
+      "persona": "member",
+      "goal": "A parent adds a child to their login and acts for them. From the legal age, the teen gets a linked login and acts alone; at 18 the account becomes independent.",
+      "status": "planned",
+      "why_critical": [
+        "Children's data is handled only with a parent's involvement (constraint 3)",
+        "Parents sign children up themselves (success criterion 3)"
+      ],
+      "decided": [
+        "Children are added by a parent; teens can get their own login",
+        "PRINCIPLES.md: constraint 3",
+        "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness",
+        "The parent path for absence notices is open (owner input needed)"
+      ],
+      "built": [
+        "src/messages/en.json: Facility.roles.PARENT (role name only)"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Parent or guardian signed in\"]):::planned --> addc[\"Adds a child to their login\"]:::planned",
+        "    addc --> act[\"Asks to join groups, gives notices and books make-ups for the child\"]:::planned",
+        "    act --> age{\"Child reached the legal age? 16 in Poland, to confirm\"}:::planned",
+        "    age -- \"No\" --> act",
+        "    age -- \"Yes\" --> teen[\"Teen gets their own login, linked to the parent\"]:::planned",
+        "    teen --> own[\"Teen joins groups, gives notices and uses credits alone\"]:::planned",
+        "    own --> sees[\"Parent sees everything; only the parent manages personal details\"]:::planned",
+        "    sees --> adult{\"18th birthday?\"}:::planned",
+        "    adult -- \"Yes\" --> indep([\"Account becomes independent; the link to the parent ends\"]):::planned"
+      ]
+    },
+    {
+      "id": "J14",
+      "title": "Mark who has paid, per month",
+      "persona": "coordinator",
+      "goal": "Staff or a coordinator mark, for each member, group and month, whether they have paid. The member or parent sees their own mark.",
+      "status": "planned",
+      "why_critical": [
+        "The paid / not-paid mark is the only payment feature in version one (non-goal 2)",
+        "Visible to the member or parent, hidden from coaches without coordinator rights"
+      ],
+      "decided": [
+        "Payment status per month, per group",
+        "GOALS.md: staff mark whether members have paid for each month",
+        "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"
+      ],
+      "built": [],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Staff member or coordinator opens a group\"]):::planned --> month[\"Chooses a month\"]:::planned",
+        "    month --> mark[\"Marks each member paid or not paid: one mark per whole month\"]:::planned",
+        "    mark --> who{\"Who sees the mark?\"}:::planned",
+        "    who -- \"The member, or the parent of a child\" --> own([\"Sees their own mark\"]):::planned",
+        "    who -- \"A coach without coordinator rights\" --> no([\"Doesn't see it\"]):::planned",
+        "    mark --> nomoney([\"No money is handled; drop-ins and make-ups have no mark\"]):::planned"
+      ]
+    },
+    {
+      "id": "J15",
+      "title": "See, correct and delete own data",
+      "persona": "everyone",
+      "goal": "Any person, or the parent of a child, sees, corrects or deletes their personal data.",
+      "status": "planned",
+      "why_critical": [
+        "People can see, correct and delete their data (constraint 3, GDPR)",
+        "A GDPR legal review is a dependency before the pilot"
+      ],
+      "decided": [
+        "PRINCIPLES.md: constraint 3",
+        "The person can ask for their data, notes included",
+        "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"
+      ],
+      "built": [],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Person, or the parent of a child, opens their account\"]):::planned --> what{\"What do they want?\"}:::planned",
+        "    what -- \"See\" --> see[\"Asks for their data, notes included\"]:::planned",
+        "    what -- \"Correct\" --> fix[\"Corrects their details\"]:::planned",
+        "    what -- \"Delete\" --> del[\"Asks for deletion\"]:::planned",
+        "    see --> done([\"Handled under the privacy law where the facility operates\"]):::planned",
+        "    fix --> done",
+        "    del --> done"
+      ]
+    },
+    {
+      "id": "J16",
+      "title": "Change or end a group",
+      "persona": "coordinator",
+      "goal": "A coordinator changes a group's coaches, times or places, removes a member, or ends the group. The group's coach can change only its level.",
+      "status": "partial",
+      "why_critical": [
+        "The group's coach stays the same unless a coordinator changes it; weekly times must not double-book (constraint 1)",
+        "Ending a group cancels its future classes and requests and can't be undone",
+        "Only the coach's level change has an end-to-end test"
+      ],
+      "decided": [
+        "Groups meet weekly; the coach changes only when a coordinator changes it",
+        "The group's coach or a coordinator sets the level",
+        "Weekly-time changes and ending a group",
+        "PHASE-002 AC2: groups with weekly times can be created and changed",
+        "Cancel requests when a group ends",
+        "Members are told of weekly-time changes and ended groups"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/groups/[groupId], src/app/facilities/[facilityId]/groups/[groupId]/edit",
+        "src/messages/en.json: Groups (edit, setLevel, endGroup, endIntro, problems.capacityBelowMembers), JoinRequests.removed, Notification.groupTimeChanged and groupEnded"
+      ],
+      "tests": [
+        {
+          "file": "e2e/groups.spec.ts",
+          "title": "the group's coach changes its level, and nothing else"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Opens a group\"]) --> who{\"Who is changing it?\"}",
+        "    who -- \"The group's coach\" --> level[\"'Change the level', nothing else\"]",
+        "    level --> lsaved([\"'Level saved.'\"])",
+        "    who -- \"A coordinator\" --> act{\"What to change?\"}",
+        "    act -- \"'Edit group'\" --> edit[\"Name, level, coaches, capacity, 'Weekly times'\"]",
+        "    edit --> clash{\"Court or coach taken, times overlap, or capacity below the members?\"}",
+        "    clash -- \"Yes\" --> fix[\"Problem shown; not saved\"]",
+        "    fix --> edit",
+        "    clash -- \"No\" --> saved([\"Saved. New weekly time: members stay and get an e-mail; anyone who can't come leaves\"])",
+        "    act -- \"Remove a member\" --> removed([\"'Removed from the group from its next class.'\"])",
+        "    act -- \"'End group…'\" --> endg[\"'Yes, end the group': it can't be undone\"]",
+        "    endg --> ended([\"Future classes and requests cancelled, everyone told; unused credits stay valid\"])"
+      ]
+    },
+    {
+      "id": "J17",
+      "title": "Make up a missed class before the credit expires",
+      "persona": "member",
+      "goal": "A member uses a make-up credit for a class of another group before it expires, by booking a free place or sending a request.",
+      "status": "partial",
+      "why_critical": [
+        "Credits expire on a fixed date and never extend, so expiry must be exact (testing value: make-up credits and their expiry)",
+        "A make-up never takes a place beyond capacity without acceptance (constraint 1)",
+        "Phase 3 AC3 is still open"
+      ],
+      "decided": [
+        "Absences are made up in other groups' classes before they expire",
+        "A cancelled class always gives a make-up its credit back",
+        "PHASE-003 AC3 (open): credits are issued, expire, are booked into other groups and follow the cancellation rules",
+        "Make-up credits, including cancelling a make-up by the deadline",
+        "GOALS.md: members make up a class in another group before the absence expires"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/my-week",
+        "src/messages/en.json: MyWeek (creditsTitle, creditExpires, daysLeft, creditNoClasses, book, sendRequest, cancelMakeUp)"
+      ],
+      "tests": [
+        {
+          "file": "e2e/today-and-my-week.spec.ts",
+          "title": "a credit shows its expiry; tapping it lists a class with a free place, and booking it"
+        }
+      ],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Credit from an in-time notice, a granted late notice, or a cancelled class\"]) --> list[\"'Make-up credits': 'Missed: …', 'Valid until …'\"]",
+        "    list --> open[\"Taps the credit\"]",
+        "    open --> any{\"A class before it expires with a free place or taking requests?\"}",
+        "    any -- \"No\" --> none([\"'No class before it expires has a free place or takes requests.'\"])",
+        "    any -- \"Yes\" --> pick[\"Classes of other groups at the facility\"]",
+        "    pick --> free{\"Free place?\"}",
+        "    booked([\"'Make-up booked.' Shows as 'Make-up' in 'My week'\"])",
+        "    free -- \"Yes\" --> book[\"'Book'\"]",
+        "    book --> booked",
+        "    free -- \"No\" --> req[\"'Send request': the first place that frees goes to it\"]",
+        "    req --> booked",
+        "    booked --> cancel{\"'Cancel make-up' before the class's notice deadline?\"}",
+        "    cancel -- \"Yes\" --> back([\"Credit returns while still valid\"])",
+        "    cancel -- \"No\" --> used([\"Credit counts as used\"])",
+        "    booked -- \"Facility cancels the class\" --> back"
+      ]
+    },
+    {
+      "id": "J18",
+      "title": "Leave a group or withdraw a request",
+      "persona": "member",
+      "goal": "A member leaves a group from its next class, withdraws a waiting request, or reads what happened to their requests.",
+      "status": "partial",
+      "why_critical": [
+        "Leaving frees a place for the next person, so the group list must stay right (success criterion 2)",
+        "No end-to-end test covers leaving or withdrawing"
+      ],
+      "decided": [
+        "GOALS.md: members can leave a group",
+        "Requests to join a group",
+        "Anyone who can't make a new time leaves themselves"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/requests",
+        "src/messages/en.json: JoinRequests (leave, leaveIntro, leaveConfirm, left, withdraw, withdrawn, status)"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Member opens 'My requests'\"]) --> mine[\"'My groups and requests'\"]",
+        "    mine --> what{\"What to do?\"}",
+        "    what -- \"Leave a group\" --> leave[\"'Leave group…': 'You leave from the group's next class.'\"]",
+        "    leave --> confirm[\"'Yes, leave the group'\"]",
+        "    confirm --> left([\"'You have left the group from its next class.' Past classes keep showing them\"])",
+        "    what -- \"Request still 'Waiting'\" --> withdraw[\"'Withdraw request'\"]",
+        "    withdraw --> wd([\"'Request withdrawn.'\"])",
+        "    what -- \"Request answered\" --> status([\"'Accepted', 'Declined' with 'Reason: …', or 'Cancelled: the group ended'\"])"
+      ]
+    },
+    {
+      "id": "J19",
+      "title": "Know when something changes",
+      "persona": "member",
+      "goal": "When a request is answered or a class or group changes, the person affected gets an e-mail in their own language; an SMS too if they opted in.",
+      "status": "partial",
+      "why_critical": [
+        "People trust that a confirmed place is theirs only if they hear about every change (GOALS: members)",
+        "Every notification is in Polish, English and Ukrainian (constraint 5)",
+        "No e-mail provider is connected yet; SMS is in Phase 4"
+      ],
+      "decided": [
+        "Notifications by e-mail and SMS; SMS opt-in and paid by the facility",
+        "Moved and cancelled classes notify everyone affected",
+        "PHASE-003 AC6 (done): changes send e-mails through a queue, in the recipient's language",
+        "GOALS.md: members know when something changes, in their own language",
+        "Choose and connect an e-mail provider (backlog)",
+        "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"
+      ],
+      "built": [
+        "src/lib/notifications, src/lib/email (development inbox)",
+        "src/messages/en.json: Notification (joinRequestAccepted, joinRequestDeclined, addedToGroup, sessionMoved, sessionCancelled, groupTimeChanged, sessionRequestAccepted, groupEnded)"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    change([\"Something changes for a person\"]) --> kind{\"What changed?\"}",
+        "    queue[\"E-mail queued, written in the recipient's language\"]",
+        "    kind -- \"Request answered\" --> r[\"'Your request to join … was accepted' or 'declined'\"]",
+        "    kind -- \"Added by the facility\" --> a[\"'… has added you to …'\"]",
+        "    kind -- \"Class moved or cancelled\" --> s[\"'The class … has moved' or 'is cancelled'\"]",
+        "    kind -- \"Weekly time changed or group ended\" --> g[\"'The weekly time of … has changed' or '… has ended'\"]",
+        "    kind -- \"A freed place for their class request\" --> p[\"'You have a place in … on …'\"]",
+        "    r --> queue",
+        "    a --> queue",
+        "    s --> queue",
+        "    g --> queue",
+        "    p --> queue",
+        "    queue --> provider[\"Sent through the e-mail provider\"]:::planned",
+        "    queue --> sms[\"SMS too, if the person opted in and the facility pays\"]:::planned",
+        "    provider --> read([\"The person reads it in their own language\"])"
+      ]
+    },
+    {
+      "id": "J20",
+      "title": "Coach keeps notes on a member",
+      "persona": "coach",
+      "goal": "A coach or coordinator writes notes about a member that all coaches and coordinators at the facility can read, but the member doesn't see in the app.",
+      "status": "planned",
+      "why_critical": [
+        "Notes are personal data and stay within the facility (constraints 2 and 3)",
+        "Levels belong to groups, so notes are the only place for a member's progress"
+      ],
+      "decided": [
+        "Coaches and coordinators can keep notes on members",
+        "GOALS.md: coaches keep notes on members",
+        "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"
+      ],
+      "built": [
+        "src/app/facilities/[facilityId]/today/[sessionId]/people/[personId] (the person screen, without notes)"
+      ],
+      "tests": [],
+      "diagram": [
+        "flowchart TD",
+        "    start([\"Coach or coordinator opens a member from a class\"]):::planned --> notes[\"The member's notes\"]:::planned",
+        "    notes --> write[\"Writes a note\"]:::planned",
+        "    write --> seen{\"Who reads it?\"}:::planned",
+        "    seen -- \"Coaches and coordinators at this facility\" --> read([\"Read the note\"]):::planned",
+        "    seen -- \"The member or parent\" --> hidden([\"Not shown in the app; they can ask for their data, notes included\"]):::planned",
+        "    notes --> change{\"Edit or delete?\"}:::planned",
+        "    change -- \"The author or any coordinator\" --> edited([\"Note edited or deleted\"]):::planned"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "item": "Choosing a language",
+      "reason": "Applies to every screen. Covered by e2e/home.spec.ts"
+    },
+    {
+      "item": "Times in the facility's local time",
+      "reason": "A rule for every screen; shown as a step in J07 and J10"
+    },
+    {
+      "item": "Each facility's data stays separate",
+      "reason": "Enforced in every journey, not a goal of its own. Covered by e2e/facility-spaces.spec.ts and e2e/sign-in.spec.ts"
+    },
+    {
+      "item": "Security headers; a plain website that doesn't offer to be installed",
+      "reason": "Nobody's goal. Covered by e2e/home.spec.ts"
+    },
+    {
+      "item": "Attendance tracking",
+      "reason": "Decided not to build"
+    },
+    {
+      "item": "Court booking outside groups, online payments, running a facility's whole business",
+      "reason": "Left out of version one on purpose"
+    },
+    {
+      "item": "Coaches manage their availability",
+      "reason": "Needs a decision: no domain decision, task or code describes it"
+    },
+    {
+      "item": "Importing a club's member list",
+      "reason": "A later era, with no decision yet"
+    },
+    {
+      "item": "SMS cost reporting, pilot onboarding",
+      "reason": "Operator work"
+    },
+    {
+      "item": "Hosting, preview databases, dependency updates, demo data and demo logins",
+      "reason": "Operator tools"
+    },
+    {
+      "item": "Phone width, three languages and all tests passing on every screen",
+      "reason": "Quality gates for every journey, not goals of their own. Open criteria are named in the journeys they block"
+    }
+  ]
+}

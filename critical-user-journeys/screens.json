@@ -1,0 +1,407 @@
+{
+  "generated": "2026-12-02",
+  "baseURL": "http://localhost:3000",
+  "device": "Pixel 7",
+  "journeys": {
+    "J01": {
+      "as": null,
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J01-start.jpg"
+        },
+        {
+          "node": "reg",
+          "file": "screens/J01-reg.jpg"
+        },
+        {
+          "node": "check",
+          "file": "screens/J01-check.jpg"
+        },
+        {
+          "node": "wrong",
+          "file": "screens/J01-wrong.jpg"
+        },
+        {
+          "node": "reset",
+          "file": "screens/J01-reset.jpg"
+        },
+        {
+          "node": "signin",
+          "file": "screens/J01-signin.jpg"
+        },
+        {
+          "node": "home",
+          "file": "screens/J01-home.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J02": {
+      "as": "member",
+      "shots": [
+        {
+          "node": "list",
+          "file": "screens/J02-list.jpg"
+        },
+        {
+          "node": "notice",
+          "file": "screens/J02-notice.jpg"
+        },
+        {
+          "node": "ask",
+          "file": "screens/J02-ask.jpg"
+        },
+        {
+          "node": "sent",
+          "file": "screens/J02-sent.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J03": {
+      "as": "coordinator",
+      "note": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen.",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J03-start.jpg"
+        },
+        {
+          "node": "req",
+          "file": "screens/J03-req.jpg"
+        },
+        {
+          "node": "joined",
+          "file": "screens/J03-joined.jpg"
+        },
+        {
+          "node": "reason",
+          "file": "screens/J03-reason.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J04": {
+      "as": "member",
+      "note": "For this screenshot the coordinator first let 'Tennis – development' take drop-ins.",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J04-start.jpg"
+        },
+        {
+          "node": "placed",
+          "file": "screens/J04-placed.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J05": {
+      "as": "member",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J05-start.jpg"
+        },
+        {
+          "node": "miss",
+          "file": "screens/J05-miss.jpg"
+        },
+        {
+          "node": "intime",
+          "file": "screens/J05-intime.jpg"
+        },
+        {
+          "node": "late",
+          "file": "screens/J05-late.jpg"
+        },
+        {
+          "node": "withdrawn",
+          "file": "screens/J05-withdrawn.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J06": {
+      "as": "coordinator",
+      "note": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen.",
+      "shots": [
+        {
+          "node": "one",
+          "file": "screens/J06-one.jpg"
+        },
+        {
+          "node": "who",
+          "file": "screens/J06-who.jpg"
+        },
+        {
+          "node": "absent",
+          "file": "screens/J06-absent.jpg"
+        },
+        {
+          "node": "person",
+          "file": "screens/J06-person.jpg"
+        },
+        {
+          "node": "later",
+          "file": "screens/J06-later.jpg"
+        },
+        {
+          "node": "grant",
+          "file": "screens/J06-grant.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J07": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J07-start.jpg"
+        },
+        {
+          "node": "name",
+          "file": "screens/J07-name.jpg"
+        },
+        {
+          "node": "absence",
+          "file": "screens/J07-absence.jpg"
+        },
+        {
+          "node": "spaces",
+          "file": "screens/J07-spaces.jpg"
+        },
+        {
+          "node": "levels",
+          "file": "screens/J07-levels.jpg"
+        },
+        {
+          "node": "group",
+          "file": "screens/J07-group.jpg"
+        },
+        {
+          "node": "times",
+          "file": "screens/J07-times.jpg"
+        },
+        {
+          "node": "fix",
+          "file": "screens/J07-fix.jpg"
+        },
+        {
+          "node": "saved",
+          "file": "screens/J07-saved.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J08": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J08-start.jpg"
+        },
+        {
+          "node": "add",
+          "file": "screens/J08-add.jpg"
+        },
+        {
+          "node": "inv",
+          "file": "screens/J08-inv.jpg"
+        },
+        {
+          "node": "onteam",
+          "file": "screens/J08-onteam.jpg"
+        },
+        {
+          "node": "addm",
+          "file": "screens/J08-addm.jpg"
+        },
+        {
+          "node": "ingroup",
+          "file": "screens/J08-ingroup.jpg"
+        },
+        {
+          "node": "inv2",
+          "file": "screens/J08-inv2.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J09": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J09-start.jpg"
+        },
+        {
+          "node": "refuse",
+          "file": "screens/J09-refuse.jpg"
+        },
+        {
+          "node": "block",
+          "file": "screens/J09-block.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J10": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "week",
+          "file": "screens/J10-week.jpg"
+        },
+        {
+          "node": "day",
+          "file": "screens/J10-day.jpg"
+        },
+        {
+          "node": "mon",
+          "file": "screens/J10-mon.jpg"
+        },
+        {
+          "node": "filt",
+          "file": "screens/J10-filt.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J11": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J11-start.jpg"
+        },
+        {
+          "node": "move",
+          "file": "screens/J11-move.jpg"
+        },
+        {
+          "node": "refuse",
+          "file": "screens/J11-refuse.jpg"
+        },
+        {
+          "node": "nofewer",
+          "file": "screens/J11-nofewer.jpg"
+        },
+        {
+          "node": "credit",
+          "file": "screens/J11-credit.jpg"
+        },
+        {
+          "node": "cancelled",
+          "file": "screens/J11-cancelled.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J12": {
+      "as": "member",
+      "shots": [
+        {
+          "node": "home",
+          "file": "screens/J12-home.jpg"
+        },
+        {
+          "node": "roles",
+          "file": "screens/J12-roles.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J16": {
+      "as": "coordinator",
+      "shots": [
+        {
+          "node": "start",
+          "file": "screens/J16-start.jpg"
+        },
+        {
+          "node": "level",
+          "file": "screens/J16-level.jpg"
+        },
+        {
+          "node": "lsaved",
+          "file": "screens/J16-lsaved.jpg"
+        },
+        {
+          "node": "edit",
+          "file": "screens/J16-edit.jpg"
+        },
+        {
+          "node": "removed",
+          "file": "screens/J16-removed.jpg",
+          "caption": "After 'Remove Magda Sikora': no message on the screen, and she is still listed"
+        },
+        {
+          "node": "endg",
+          "file": "screens/J16-endg.jpg"
+        },
+        {
+          "node": "ended",
+          "file": "screens/J16-ended.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J17": {
+      "as": "member",
+      "shots": [
+        {
+          "node": "list",
+          "file": "screens/J17-list.jpg"
+        },
+        {
+          "node": "pick",
+          "file": "screens/J17-pick.jpg"
+        },
+        {
+          "node": "booked",
+          "file": "screens/J17-booked.jpg"
+        },
+        {
+          "node": "back",
+          "file": "screens/J17-back.jpg"
+        }
+      ],
+      "error": null
+    },
+    "J18": {
+      "as": "member",
+      "shots": [
+        {
+          "node": "mine",
+          "file": "screens/J18-mine.jpg"
+        },
+        {
+          "node": "status",
+          "file": "screens/J18-status.jpg"
+        },
+        {
+          "node": "withdraw",
+          "file": "screens/J18-withdraw.jpg"
+        },
+        {
+          "node": "wd",
+          "file": "screens/J18-wd.jpg",
+          "caption": "Status 'Withdrawn'; the message 'Request withdrawn.' isn't shown"
+        },
+        {
+          "node": "leave",
+          "file": "screens/J18-leave.jpg"
+        },
+        {
+          "node": "left",
+          "file": "screens/J18-left.jpg",
+          "caption": "After 'Yes, leave the group': no message on the screen, and the group is still listed"
+        }
+      ],
+      "error": null
+    }
+  }
+}

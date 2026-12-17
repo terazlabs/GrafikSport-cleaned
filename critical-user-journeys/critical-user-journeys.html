@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrafikSport · Critical user journeys</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f2; --card: #ffffff; --ink: #1b1f1d; --muted: #5d6661; --line: #d9ddd9;
+  --accent: #1d6b55; --on-accent: #ffffff; --chip: #eef1ee;
+  --built-bg: #e3f2ea; --built-ink: #17583f;
+  --partial-bg: #fbefd5; --partial-ink: #7a5300;
+  --planned-bg: #ececec; --planned-ink: #4b4f4d;
+  --unknown-bg: #ebeaf6; --unknown-ink: #3f3a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2e3530;
+    --accent: #4fb596; --on-accent: #0f1512; --chip: #232a26;
+    --built-bg: #173a2c; --built-ink: #9fe0c4;
+    --partial-bg: #3d3014; --partial-ink: #f0cd7a;
+    --planned-bg: #2a2e2c; --planned-ink: #c4cbc7;
+    --unknown-bg: #29264a; --unknown-ink: #c3bdf5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2e3530;
+  --accent: #4fb596; --on-accent: #0f1512; --chip: #232a26;
+  --built-bg: #173a2c; --built-ink: #9fe0c4;
+  --partial-bg: #3d3014; --partial-ink: #f0cd7a;
+  --planned-bg: #2a2e2c; --planned-ink: #c4cbc7;
+  --unknown-bg: #29264a; --unknown-ink: #c3bdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+header { padding-bottom: 8px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 18px; line-height: 1.3; margin: 0; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
+.meta, .muted { color: var(--muted); font-size: 14px; margin: 0; }
+.controls { display: grid; gap: 12px; margin: 16px 0 8px; }
+input[type="search"], select {
+  font: inherit; width: 100%; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit; min-height: 44px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#count { margin: 8px 0 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.card[hidden] { display: none; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 4px; color: var(--ink); background: var(--chip); }
+.tag.built { background: var(--built-bg); color: var(--built-ink); }
+.tag.partial { background: var(--partial-bg); color: var(--partial-ink); }
+.tag.planned { background: var(--planned-bg); color: var(--planned-ink); }
+.tag.unknown { background: var(--unknown-bg); color: var(--unknown-ink); }
+.check {
+  display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 4px;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.check.no { color: var(--partial-ink); border-color: var(--partial-ink); }
+#excluded { margin-top: 32px; }
+#excluded h2 { margin-bottom: 4px; }
+.excluded-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.excluded-list li {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 16px; overflow-wrap: anywhere;
+}
+.excluded-list strong { display: block; }
+.goal { margin: 0; }
+.diagram {
+  overflow-x: auto; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px; background: var(--page); max-width: 100%;
+}
+.diagram svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.diagram svg { max-width: none !important; }
+.diagram-error { color: var(--partial-ink); margin: 0; }
+.card-foot { display: flex; justify-content: flex-end; }
+.ghost {
+  font: inherit; min-height: 44px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+details { font-size: 15px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+details ul { margin: 0 0 8px; padding-left: 20px; }
+details li { overflow-wrap: anywhere; }
+section.block { margin-bottom: 4px; }
+dialog {
+  width: min(96vw, 1200px); max-height: 92vh; padding: 16px; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+dialog .diagram { max-height: 74vh; }
+dialog .diagram svg { min-width: 900px; }
+#zoom-count { margin-right: auto; }
+#none { color: var(--muted); }
+.shots { display: grid; gap: 6px; }
+.shots-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.shots-head h3 { margin: 0; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.thumb {
+  flex: 0 0 auto; width: 96px; display: grid; gap: 4px; align-content: start; padding: 0;
+  font: inherit; font-size: 12px; line-height: 1.3; text-align: left; color: var(--muted);
+  background: none; border: 0; cursor: zoom-in; scroll-snap-align: start;
+}
+.thumb img {
+  display: block; width: 96px; height: 192px; object-fit: cover; object-position: top;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--page);
+}
+.thumb span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.thumb:hover img { border-color: var(--accent); }
+.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.diagram g.node.has-shot { cursor: zoom-in; }
+.diagram g.node.has-shot > :is(rect, polygon, circle, ellipse, path),
+.diagram g.node.has-shot > g:first-child > path { stroke: var(--accent) !important; stroke-width: 3px !important; }
+.diagram g.node.has-shot:focus { outline: none; }
+.diagram g.node.has-shot:focus-visible > :is(rect, polygon, circle, ellipse, path),
+.diagram g.node.has-shot:focus-visible > g:first-child > path { stroke-width: 5px !important; }
+figure.shot { margin: 0; display: grid; gap: 8px; justify-items: center; }
+figure.shot img {
+  display: block; max-width: 100%; max-height: 74vh; width: auto; height: auto;
+  border: 1px solid var(--line); border-radius: 10px;
+}
+figure.shot figcaption { font-size: 15px; text-align: center; max-width: 60ch; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p class="meta" id="meta"></p>
+  <p class="meta" id="legend" hidden></p>
+  <p class="meta" id="screens-meta" hidden></p>
+</header>
+<main>
+  <div class="controls">
+    <input type="search" id="query">
+    <div class="chips" id="personas"></div>
+    <select id="status"></select>
+  </div>
+  <p class="meta" id="count"></p>
+  <section class="grid" id="grid"></section>
+  <p id="none" hidden></p>
+  <section id="excluded" hidden>
+    <h2 id="excluded-title"></h2>
+    <p class="meta" id="excluded-intro"></p>
+    <ul class="excluded-list" id="excluded-list"></ul>
+  </section>
+</main>
+<dialog id="zoom">
+  <div class="actions">
+    <span class="meta" id="zoom-count" hidden></span>
+    <button class="ghost" id="zoom-prev" type="button" hidden></button>
+    <button class="ghost" id="zoom-next" type="button" hidden></button>
+    <button class="ghost" id="zoom-close" type="button"></button>
+  </div>
+  <div class="diagram" id="zoom-body"></div>
+</dialog>
+
+<script type="application/json" id="data">{"lang": "en", "ui": {"title": "Critical user journeys", "search": "Search journeys", "persona": "Persona", "allPersonas": "All", "status": "Status", "allStatuses": "All statuses", "built": "Built", "partial": "Partly built", "planned": "Planned", "unknown": "To check", "goal": "Goal", "details": "Why, evidence and tests", "whyCritical": "Why critical", "decidedIn": "Decided in", "builtIn": "Built in", "sources": "Sources", "tests": "Tests", "noDecision": "No decision found", "notBuilt": "Nothing in the code yet", "noTests": "No test covers this yet", "decidedYes": "Decided", "decidedNo": "No decision", "testedYes": "Tested", "testedNo": "No test", "summaryDecided": "With a decision", "summaryTested": "With tests", "plannedStep": "Dashed steps are decided but not built yet.", "excludedTitle": "Not drawn as journeys", "excludedIntro": "Decided items that apply to every screen, operator tools, things the team chose not to build, and needs that still wait for a decision.", "openFull": "Open full size", "close": "Close", "diagramError": "This diagram could not be drawn. Check its Mermaid syntax.", "generated": "Generated", "journeys": "Journeys", "shown": "Shown", "none": "No journeys match these filters.", "screensTitle": "Screens from the app", "screensCount": "Steps with a screenshot: {shots} of {steps}", "screensTaken": "Screenshots taken {date} at {url}, on a {device} screen.", "screensLegend": "Steps with a coloured border have one: click a step or a thumbnail to open it.", "screenOf": "{n} / {total}", "previous": "Previous", "next": "Next"}, "project": {"name": "GrafikSport", "description": "Schedules, classes and sign-ups for sport facilities."}, "personas": [{"id": "everyone", "label": "Everyone"}, {"id": "member", "label": "Member and parent"}, {"id": "coach", "label": "Coach"}, {"id": "coordinator", "label": "Coordinator"}], "journeys": [{"id": "J01", "title": "Account: sign up, confirm, sign in, reset password", "persona": "everyone", "goal": "A person creates an account or returns to it, and then sees the facilities they belong to.", "status": "partial", "why_critical": ["Access to facility data starts at sign-in (constraint 2)", "Personal data sits behind the account (constraint 3)", "Google sign-in is built but off until production has a Google client; the e-mail provider must be connected before real people sign up"], "decided": ["Better Auth for sign-in, e-mail and password, and Google", "PHASE-001 AC3: people can sign up and sign in with e-mail and password", "Turn on Google sign-in in production (backlog)", "Choose and connect an e-mail provider (backlog)"], "built": ["src/app/sign-up, src/app/sign-in, src/app/forgot-password, src/app/reset-password", "src/messages/en.json: Account (signIn, signUp, forgotPassword, resetPassword, errors)"], "tests": [{"file": "e2e/sign-in.spec.ts", "title": "signs up, confirms the e-mail, signs out and in again, in \u003clocale\u003e"}, {"file": "e2e/sign-in.spec.ts", "title": "resets a forgotten password from the e-mailed link"}, {"file": "e2e/sign-in.spec.ts", "title": "refuses a wrong password, and slows down repeated tries"}, {"file": "e2e/sign-in.spec.ts", "title": "doesn't open a facility for someone signed out"}], "diagram": "flowchart TD\n    start([\"Person opens 'Sign in'\"]) --\u003e has{\"Has an account?\"}\n    signin[\"'Sign in' with e-mail and password\"]\n    has -- \"'New here?'\" --\u003e reg[\"'Create an account': name, e-mail, password\"]\n    reg --\u003e check[\"'Check your e-mail': open the link to confirm\"]\n    check --\u003e signin\n    has -- \"Yes\" --\u003e signin\n    has -- \"Uses Google\" --\u003e google[\"'Continue with Google'\"]:::planned\n    signin --\u003e ok{\"E-mail and password correct?\"}\n    ok -- \"No\" --\u003e wrong[\"'Wrong e-mail or password.' After repeated tries: 'Too many attempts.'\"]\n    wrong --\u003e signin\n    signin -- \"'Forgot your password?'\" --\u003e reset[\"Link by e-mail, valid one hour: 'Choose a new password'\"]\n    reset --\u003e signin\n    ok -- \"Yes\" --\u003e home([\"'Your facilities'\"])\n    google --\u003e home\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [{"node": "start", "file": "screens/J01-start.jpg"}, {"node": "reg", "file": "screens/J01-reg.jpg"}, {"node": "check", "file": "screens/J01-check.jpg"}, {"node": "wrong", "file": "screens/J01-wrong.jpg"}, {"node": "reset", "file": "screens/J01-reset.jpg"}, {"node": "signin", "file": "screens/J01-signin.jpg"}, {"node": "home", "file": "screens/J01-home.jpg"}], "screensNote": ""}, {"id": "J02", "title": "Ask to join a group", "persona": "member", "goal": "A member or parent asks for a place in a group, creating an account first if needed, and waits for the coach's answer.", "status": "built", "why_critical": ["Self-service sign-up (success criterion 3)", "Only the group's coach or a coordinator adds people; everyone else sends a request (constraint 1)"], "decided": ["Only the coach or a coordinator adds people to a group", "Each group takes members, drop-ins, or both", "PHASE-002 AC4: people can ask to join a group; coaches and coordinators decide", "GOALS.md: members need to see groups and their levels and ask to join one", "Return to the join link after sign-in"], "built": ["src/app/facilities/[facilityId]/join", "src/messages/en.json: JoinRequests (ask, askedNotice, alreadyWaitingNotice, dropInsNotice)"], "tests": [{"file": "e2e/join-requests.spec.ts", "title": "someone asks to join a group, and its coach accepts from the next class"}, {"file": "e2e/join-requests.spec.ts", "title": "signs in from the join page and lands back on it"}, {"file": "e2e/join-requests.spec.ts", "title": "creates an account from the join page, and lands back on it after confirming"}], "diagram": "flowchart TD\n    start([\"Person opens 'Ask to join a group'\"]) --\u003e acc{\"Signed in?\"}\n    acc -- \"No, has an account\" --\u003e signin[\"Sign in, then back on the join page\"]\n    acc -- \"No account yet\" --\u003e create[\"Create an account; after confirming, back on the join page\"]\n    acc -- \"Yes\" --\u003e list[\"Groups open to join, with their levels\"]\n    signin --\u003e list\n    create --\u003e list\n    list --\u003e mode{\"Group takes members?\"}\n    mode -- \"Drop-ins only\" --\u003e dropin([\"'This group takes drop-ins only, so it takes no members.' See J04\"])\n    mode -- \"Yes\" --\u003e already{\"Already in the group, or a request waiting?\"}\n    already -- \"Yes\" --\u003e notice([\"'You are already in this group.' or 'You already have a request waiting for this group.'\"])\n    already -- \"No\" --\u003e ask[\"'Ask to join'\"]\n    ask --\u003e sent[\"'Your request has been sent. You will see the answer here.'\"]\n    sent --\u003e wait([\"Group's coach or a coordinator decides: J03\"])", "sources": [], "screens": [{"node": "list", "file": "screens/J02-list.jpg"}, {"node": "notice", "file": "screens/J02-notice.jpg"}, {"node": "ask", "file": "screens/J02-ask.jpg"}, {"node": "sent", "file": "screens/J02-sent.jpg"}], "screensNote": ""}, {"id": "J03", "title": "Coach decides a request to join", "persona": "coach", "goal": "The group's coach or a coordinator accepts or declines a request, and the person sees the answer and any reason.", "status": "built", "why_critical": ["Nobody joins beyond capacity without a coach's or coordinator's acceptance (constraint 1, success criterion 2)", "A declined person always sees the reason"], "decided": ["Only the coach or a coordinator adds people to a group", "The coach or a coordinator can accept a request beyond capacity", "A membership may take a class beyond its capacity", "PHASE-002 AC4: people can ask to join a group; coaches and coordinators decide", "GOALS.md: coaches accept or decline requests, including beyond capacity"], "built": ["src/app/facilities/[facilityId]/inbox, src/app/facilities/[facilityId]/requests, src/app/facilities/[facilityId]/groups/[groupId]", "src/messages/en.json: Inbox, JoinRequests (accept, decline, beyondLabel), DeclineReasons, Notification.joinRequestAccepted and joinRequestDeclined"], "tests": [{"file": "e2e/join-requests.spec.ts", "title": "someone asks to join a group, and its coach accepts from the next class"}, {"file": "e2e/join-requests.spec.ts", "title": "a coach declines a request with a reason, and the requester sees it"}, {"file": "e2e/today-and-my-week.spec.ts", "title": "the coach declines a request to join with 'Other' and a typed reason, and the requester sees it"}], "diagram": "flowchart TD\n    start([\"Group's coach or a coordinator opens 'Requests'\"]) --\u003e req[\"Request: the person's name, the group, its free places\"]\n    req --\u003e decide{\"'Accept' or 'Decline'?\"}\n    decide -- \"Accept\" --\u003e full{\"Group full?\"}\n    full -- \"No\" --\u003e joined[\"'Accepted. They are in the group from its next class.'\"]\n    full -- \"Yes\" --\u003e tick[\"Tick 'Accept even though the group is full'\"]\n    tick --\u003e joined\n    joined --\u003e over[\"A class that is already full may go 'over the limit'\"]\n    joined --\u003e mailA([\"E-mail: 'Your request to join … was accepted'\"])\n    decide -- \"Decline\" --\u003e reason[\"Reason from the list, or 'Other (write your own)'\"]\n    reason --\u003e mailD([\"Person sees 'Reason: …' and gets an e-mail\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J03-start.jpg"}, {"node": "req", "file": "screens/J03-req.jpg"}, {"node": "joined", "file": "screens/J03-joined.jpg"}, {"node": "reason", "file": "screens/J03-reason.jpg"}], "screensNote": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen."}, {"id": "J04", "title": "Book a single class, or request it when full", "persona": "member", "goal": "A drop-in signs up for one class. If it is full, the request waits and takes the first place that frees.", "status": "partial", "why_critical": ["A single class takes a sign-up straight away while it has room (constraint 1)", "A freed place goes to a waiting request automatically, and only one person gets the last place", "No end-to-end test covers the drop-in flow yet"], "decided": ["Each group takes members, drop-ins, or both", "Requests to join replace the waitlist; freed places fill automatically", "PRINCIPLES.md: constraint 1", "PHASE-003 AC4 (done): drop-ins, requests for a full class and freed places work as decided"], "built": ["src/app/facilities/[facilityId]/sessions/[sessionId]", "src/messages/en.json: Sessions.bookings (signUp, asked, yourPlace, withdraw, cancelPlace), Notification.sessionRequestAccepted"], "tests": [], "diagram": "flowchart TD\n    start([\"Person opens a class of a group that takes drop-ins\"]) --\u003e on{\"Already on the list?\"}\n    on -- \"As a group member\" --\u003e member([\"'You are on this class's list as a member of its group.'\"])\n    on -- \"No\" --\u003e room{\"Free place in the class?\"}\n    placed([\"'You have a place in this class as a drop-in.'\"])\n    room -- \"Yes\" --\u003e signup[\"'Sign up for this class'\"]\n    signup --\u003e placed\n    room -- \"No, full\" --\u003e asked[\"'The class is full. Your request to join it is waiting.'\"]\n    asked --\u003e freed{\"A place frees before the class?\"}\n    freed -- \"Yes\" --\u003e auto[\"The waiting request gets it automatically; e-mail 'You have a place in …'\"]\n    auto --\u003e placed\n    asked -- \"Coach or coordinator accepts\" --\u003e beyond[\"Accepted beyond the limit\"]\n    beyond --\u003e placed\n    asked -- \"Changes their mind\" --\u003e withdraw([\"'Withdraw my request'\"])\n    placed --\u003e cancel([\"'Cancel my place' any time before the class starts\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J04-start.jpg"}, {"node": "placed", "file": "screens/J04-placed.jpg"}], "screensNote": "For this screenshot the coordinator first let 'Tennis – development' take drop-ins."}, {"id": "J05", "title": "Give or withdraw an absence notice", "persona": "member", "goal": "A member says in advance that they will miss a class. In time, the place frees and they get a make-up credit (used in J17).", "status": "partial", "why_critical": ["The notice is the only record of missing a class: attendance isn't tracked", "The deadline decides who gets a make-up credit, so it must hold exactly (testing value: absence-notice deadlines)", "Phase 3 AC2 is still open"], "decided": ["Absence notice before a per-facility deadline; coaches and coordinators can give one too", "Attendance isn't tracked", "PHASE-003 AC2 (open): notices are given, marked in time or late, and withdrawn by the right people", "GOALS.md: members give advance notice when they'll miss a class", "PRODUCT/CORE-VIEWS.md: view 2, my week"], "built": ["src/app/facilities/[facilityId]/my-week", "src/messages/en.json: MyWeek (inTimeUntil, miss, comingAfterAll, lateNoCredit), Absences.problems, Booking.outcomes"], "tests": [{"file": "e2e/today-and-my-week.spec.ts", "title": "the member gives an absence notice in time and withdraws it while the place is free"}], "diagram": "flowchart TD\n    start([\"Member opens 'My week'\"]) --\u003e next[\"Upcoming class shows 'In time until …'\"]\n    next --\u003e miss[\"'I'll miss this'\"]\n    miss --\u003e started{\"Class already started?\"}\n    started -- \"Yes\" --\u003e refused([\"'The class has already started.'\"])\n    started -- \"No\" --\u003e deadline{\"At least the facility's notice period before the class?\"}\n    deadline -- \"Yes\" --\u003e intime[\"'Absence: in time': the place frees and one make-up credit is given (J17)\"]\n    deadline -- \"No\" --\u003e late[\"'Absence: late': 'Late, no make-up credit'\"]\n    late --\u003e grant([\"The coach or a coordinator may grant a credit (J06)\"])\n    intime --\u003e back{\"'Coming after all'?\"}\n    back -- \"Freed place still free, credit unused\" --\u003e withdrawn([\"'Notice withdrawn. Your place is yours again.'\"])\n    back -- \"Place taken, or credit booked\" --\u003e stuck([\"The notice can't be withdrawn\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J05-start.jpg"}, {"node": "miss", "file": "screens/J05-miss.jpg"}, {"node": "intime", "file": "screens/J05-intime.jpg"}, {"node": "late", "file": "screens/J05-late.jpg"}, {"node": "withdrawn", "file": "screens/J05-withdrawn.jpg"}], "screensNote": ""}, {"id": "J06", "title": "Coach's day: who is coming, absences", "persona": "coach", "goal": "On court, the coach sees who is coming and who has given notice, gives notices for members, grants credits for late notices and books make-ups.", "status": "partial", "why_critical": ["There is no attendance record, so the list of who is coming is the coach's only guide on court (core value 3)", "Only the group's coach or a coordinator can give a notice for a member or grant a credit for a late notice", "Phase 3 AC7 is still open; notes on members are not built yet (J20)"], "decided": ["The group's coach gives notices for its members; a coordinator for anyone", "Make-up credits in other groups' classes", "PHASE-003 AC7 (open): the coach's today screen works at phone width in all three languages", "GOALS.md: coaches see upcoming classes, who's coming and who has given notice, and record absences", "PRODUCT/CORE-VIEWS.md: view 1, coach's today", "Coach's today and member's my week"], "built": ["src/app/facilities/[facilityId]/today, src/app/facilities/[facilityId]/today/[sessionId], src/app/facilities/[facilityId]/today/[sessionId]/people/[personId]", "src/messages/en.json: Today (whoTitle, absencesTitle, grantButton, giveLaterButton, bookButton)"], "tests": [{"file": "e2e/today-and-my-week.spec.ts", "title": "the coach sees who is coming, with drop-in and make-up badges, and the absence under absences"}, {"file": "e2e/today-and-my-week.spec.ts", "title": "the coach declines a request to join with 'Other' and a typed reason, and the requester sees it"}], "diagram": "flowchart TD\n    start([\"Coach opens 'Today'\"]) --\u003e classes[\"'Today's classes'\"]\n    classes --\u003e one[\"Opens a class: time, court, level, places taken\"]\n    one --\u003e who[\"'Who is coming': 'Group member', 'Drop-in', 'Make-up'\"]\n    one --\u003e absent[\"'Absences': 'In time' or 'Late'\"]\n    one --\u003e requests([\"'Requests to join': decide as in J03\"])\n    one --\u003e book[\"'Book make-up' into this class with a member's credit; if full, it becomes a request\"]\n    who --\u003e person[\"Opens a person\"]\n    absent --\u003e person\n    person --\u003e counts[\"'Absences and credits' this month, 'Unused make-up credits'\"]\n    person --\u003e later[\"'Give absence notice' for a later class of this group\"]\n    person --\u003e islate{\"Their notice was late?\"}\n    islate -- \"Yes\" --\u003e grant([\"'Grant a make-up credit'\"])\n    person --\u003e notes[\"Notes on the member (J20)\"]:::planned\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [{"node": "one", "file": "screens/J06-one.jpg"}, {"node": "who", "file": "screens/J06-who.jpg"}, {"node": "absent", "file": "screens/J06-absent.jpg"}, {"node": "person", "file": "screens/J06-person.jpg"}, {"node": "later", "file": "screens/J06-later.jpg"}, {"node": "grant", "file": "screens/J06-grant.jpg"}], "screensNote": "Captured as the demo coordinator: the demo data has no coach login, and a coordinator sees the same screen."}, {"id": "J07", "title": "Set up the facility: rules, spaces, levels, groups", "persona": "coordinator", "goal": "The coordinator sets the absence rules, courts and rooms, levels and weekly groups before the schedule starts.", "status": "partial", "why_critical": ["A trusted schedule needs correct courts, levels and times (success criterion 2)", "A court or coach is never booked twice (constraint 1)", "The absence settings have no end-to-end test"], "decided": ["Groups meet weekly at fixed times", "Every group has a proficiency level", "A class uses one space and one or more coaches", "Each group takes members, drop-ins, or both", "Facility-written text in Polish, English and Ukrainian optional", "Per-facility notice period and make-up validity", "PHASE-002 AC1 and AC2: a coordinator sets up the facility; groups with weekly times", "PHASE-002 AC3: classes follow the weekly times, in the facility's local time, never double-booked", "PHASE-003 AC1 (done): a facility sets its notice period and make-up validity"], "built": ["src/app/facilities/[facilityId]/settings, src/app/facilities/[facilityId]/spaces, src/app/facilities/[facilityId]/levels, src/app/facilities/[facilityId]/groups/new", "src/messages/en.json: FacilitySettings.absence, Spaces, Levels, Groups (weeklyTimes, problems.spaceTaken, problems.coachTaken)"], "tests": [{"file": "e2e/facility-spaces.spec.ts", "title": "a coordinator adds, renames and archives spaces, and renames the facility"}, {"file": "e2e/levels.spec.ts", "title": "a coordinator adds, reorders, renames and removes levels, in English"}, {"file": "e2e/groups.spec.ts", "title": "a coordinator creates a group meeting on Tuesdays and Thursdays, in English"}], "diagram": "flowchart TD\n    start([\"Coordinator opens 'More', then 'Facility settings'\"]) --\u003e name[\"Facility name; the time zone is set by the operator\"]\n    name --\u003e absence[\"'Absences and make-ups': notice period in hours, make-up validity in days\"]\n    absence --\u003e spaces[\"'Courts and spaces': add, rename, archive\"]\n    spaces --\u003e levels[\"'Proficiency levels': add, reorder, rename, remove\"]\n    levels --\u003e group[\"'New group': name in Polish, level, coaches, capacity, who can join\"]\n    group --\u003e times[\"'Weekly times': day, start, end, court or space\"]\n    times --\u003e clash{\"Court or coach taken at that time, or the times overlap?\"}\n    clash -- \"Yes\" --\u003e fix[\"'Another group uses that court or space at that time.' Not saved\"]\n    fix --\u003e times\n    clash -- \"No\" --\u003e saved([\"Group created; its classes appear in 'Schedule' in the facility's local time\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J07-start.jpg"}, {"node": "name", "file": "screens/J07-name.jpg"}, {"node": "absence", "file": "screens/J07-absence.jpg"}, {"node": "spaces", "file": "screens/J07-spaces.jpg"}, {"node": "levels", "file": "screens/J07-levels.jpg"}, {"node": "group", "file": "screens/J07-group.jpg"}, {"node": "times", "file": "screens/J07-times.jpg"}, {"node": "fix", "file": "screens/J07-fix.jpg"}, {"node": "saved", "file": "screens/J07-saved.jpg"}], "screensNote": ""}, {"id": "J08", "title": "Add team members and people to groups", "persona": "coordinator", "goal": "The coordinator gives people their roles, and the coach or a coordinator adds people to a group. An address without an account gets an invitation.", "status": "built", "why_critical": ["Only the group's coach or a coordinator adds people to a group (constraint 1)", "An unknown address is never refused: it gets an invitation. The owner accepted that the known-account reply differs"], "decided": ["Known accounts are added at once, unknown addresses get an invitation", "Only the coach or a coordinator adds people to a group", "Invite by e-mail without an account", "PHASE-002 AC1: a coordinator can set up their facility"], "built": ["src/app/facilities/[facilityId]/team, src/app/facilities/[facilityId]/groups/[groupId]", "src/messages/en.json: Team.add (added, invited), Team.invitations, JoinRequests (addTitle, added, invitedNotice)"], "tests": [{"file": "e2e/team.spec.ts", "title": "a coordinator adds a coach with an account, and invites someone without one"}, {"file": "e2e/groups.spec.ts", "title": "a coordinator adds an existing person to a group by e-mail"}], "diagram": "flowchart TD\n    start([\"Coordinator opens 'More', then the team\"]) --\u003e add[\"'Add someone': e-mail and roles\"]\n    add --\u003e acc{\"Address has an account?\"}\n    acc -- \"Yes\" --\u003e onteam([\"'… is on the team now. We've let them know by e-mail.'\"])\n    acc -- \"No\" --\u003e inv[\"'We've e-mailed an invitation …' valid for a set number of days\"]\n    inv --\u003e joined([\"Roles granted when they sign up and confirm the address\"])\n    start2([\"Group's coach or a coordinator opens a group\"]) --\u003e addm[\"'Add a member': e-mail of the person\"]\n    addm --\u003e acc2{\"Address has an account?\"}\n    acc2 -- \"Yes\" --\u003e ingroup([\"'Added. They are in the group from its next class.'\"])\n    acc2 -- \"No\" --\u003e inv2[\"'An invitation has been sent by e-mail.'\"]\n    inv2 --\u003e later([\"Can be added once they sign up with that address\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J08-start.jpg"}, {"node": "add", "file": "screens/J08-add.jpg"}, {"node": "inv", "file": "screens/J08-inv.jpg"}, {"node": "onteam", "file": "screens/J08-onteam.jpg"}, {"node": "addm", "file": "screens/J08-addm.jpg"}, {"node": "ingroup", "file": "screens/J08-ingroup.jpg"}, {"node": "inv2", "file": "screens/J08-inv2.jpg"}], "screensNote": ""}, {"id": "J09", "title": "Change or remove a role; the last coordinator stays", "persona": "coordinator", "goal": "The coordinator changes someone's roles without leaving the facility without a coordinator, or a group or class without a coach.", "status": "built", "why_critical": ["A facility must always keep at least one coordinator, or nobody can manage it", "Removing a coach must not leave a running group or a future class without one"], "decided": ["Coaches, staff and coordinators", "Remove a coach from future classes", "A class has one or more coaches"], "built": ["src/app/facilities/[facilityId]/team/[personId]", "src/messages/en.json: Team (lastCoordinator, coachesGroups, classesNeedCoach, futureClasses)"], "tests": [{"file": "e2e/team.spec.ts", "title": "the last coordinator can't give up coordinator rights"}, {"file": "e2e/team.spec.ts", "title": "taking the Coach role from someone with future classes asks first, in a dialog"}], "diagram": "flowchart TD\n    start([\"Coordinator opens the team and a person\"]) --\u003e change{\"Which role changes?\"}\n    change -- \"Coordinator rights\" --\u003e last{\"Last coordinator?\"}\n    last -- \"Yes\" --\u003e refuse([\"Refused: the facility needs one coordinator\"])\n    last -- \"No\" --\u003e saved([\"Rights removed\"])\n    change -- \"Coach role\" --\u003e group{\"Coaches a running group?\"}\n    group -- \"Yes\" --\u003e block([\"Refused: give the group another coach first\"])\n    group -- \"No\" --\u003e future{\"Has future classes?\"}\n    future -- \"Yes\" --\u003e ask[\"A dialog asks what happens to those classes\"]\n    ask --\u003e confirm{\"Coordinator confirms?\"}\n    confirm -- \"Yes\" --\u003e removed([\"Coach role removed\"])\n    confirm -- \"No\" --\u003e kept([\"Role kept\"])\n    future -- \"No\" --\u003e removed", "sources": [], "screens": [{"node": "start", "file": "screens/J09-start.jpg"}, {"node": "refuse", "file": "screens/J09-refuse.jpg"}, {"node": "block", "file": "screens/J09-block.jpg"}], "screensNote": ""}, {"id": "J10", "title": "Read the schedule: day, week, month", "persona": "coordinator", "goal": "The coordinator reads the schedule at the right zoom level and spots problems without guessing. Members see the same schedule read-only.", "status": "built", "why_critical": ["The schedule has to be trusted (success criterion 2)", "Problems are marked in words, not only by colour, including daylight-saving clock changes"], "decided": ["PHASE-003 AC8 (done): the coordinator's schedule has day, week and month views", "All times in the facility's local time, same clock time across daylight saving", "PRODUCT/CORE-VIEWS.md: view 3, the schedule", "Schedule day and month views"], "built": ["src/app/facilities/[facilityId]/schedule", "src/messages/en.json: Sessions (viewSwitch, filters, overLimit, noCoach, clockIssues, panelReadOnly)"], "tests": [{"file": "e2e/schedule-views.spec.ts", "title": "switches between day, week and month, keeps the date and filters, marks problems in words, and refuses a move onto a busy court"}, {"file": "e2e/sessions.spec.ts", "title": "a member sees the schedule in Polish, without the list or changes"}], "diagram": "flowchart TD\n    start([\"Coordinator opens 'Schedule'\"]) --\u003e week[\"Opens on the current week\"]\n    week --\u003e view{\"'Show the schedule as'\"}\n    view -- \"'Day'\" --\u003e day[\"Courts as columns, hours down the side\"]\n    view -- \"'Week'\" --\u003e wk[\"Days across\"]\n    view -- \"'Month'\" --\u003e mon[\"Classes per day, 'needs attention' counts\"]\n    day --\u003e filt[\"'Filters': coach, level, court or space\"]\n    wk --\u003e filt\n    mon --\u003e filt\n    filt --\u003e keep[\"Date and filters stay when the view changes\"]\n    keep --\u003e prob{\"A class has a problem?\"}\n    prob -- \"Yes\" --\u003e mark[\"Marked in words: 'Over the limit', 'No coach', clock change\"]\n    prob -- \"No\" --\u003e done([\"Schedule readable on a phone\"])\n    mark --\u003e done", "sources": [], "screens": [{"node": "week", "file": "screens/J10-week.jpg"}, {"node": "day", "file": "screens/J10-day.jpg"}, {"node": "mon", "file": "screens/J10-mon.jpg"}, {"node": "filt", "file": "screens/J10-filt.jpg"}], "screensNote": ""}, {"id": "J11", "title": "Change a class: move, places, coaches, cancel", "persona": "coordinator", "goal": "The coordinator moves, resizes or cancels one class, or changes its coaches, without a double booking and with everyone affected told.", "status": "partial", "why_critical": ["A busy court or coach is never booked twice (constraint 1)", "Nobody is removed automatically: places can't drop below the people on the list", "Cancelling affects every person on the list and their credits; Phase 3 AC5 is still open"], "decided": ["Moving, cancelling and resizing classes", "A class uses one space and one or more coaches", "PRINCIPLES.md: constraint 1", "PHASE-003 AC5 (open): cancellations, moves and weekly-time changes keep members informed and give credits as the facility chooses", "Session changes, credits and notices"], "built": ["src/app/facilities/[facilityId]/sessions/[sessionId], src/app/facilities/[facilityId]/schedule", "src/messages/en.json: Sessions (move, scopeOnce, scopePermanent, capacityHint, cancelCreditYes, cancelCreditNo), Notification.sessionMoved and sessionCancelled"], "tests": [{"file": "e2e/sessions.spec.ts", "title": "a coordinator sees next week's class, its list, and moves, resizes and cancels it"}, {"file": "e2e/schedule-views.spec.ts", "title": "switches between day, week and month, keeps the date and filters, marks problems in words, and refuses a move onto a busy court"}], "diagram": "flowchart TD\n    start([\"Coordinator opens a class from 'Schedule'\"]) --\u003e act{\"'Change this class'\"}\n    cancelled([\"Cancelled: places and requests end, everyone is told by e-mail, court and coaches are free\"])\n    act -- \"'Move class'\" --\u003e move[\"New date, start, end or court\"]\n    move --\u003e busy{\"Court or a coach busy then?\"}\n    busy -- \"Yes\" --\u003e refuse([\"'That court or space is already in use at that time.'\"])\n    busy -- \"No\" --\u003e moved([\"Everyone keeps their place and is told by e-mail; anyone who can't come cancels\"])\n    act -- \"'Change the coaches'\" --\u003e scope{\"'Change them for'\"}\n    scope -- \"'This class only'\" --\u003e once([\"Substitute for this class\"])\n    scope -- \"'The whole group, from now on'\" --\u003e perm([\"The group's coach changes\"])\n    act -- \"'Change the number of places'\" --\u003e fewer{\"Fewer than the people on the list?\"}\n    fewer -- \"Yes\" --\u003e nofewer([\"'There can't be fewer places than people on the list.'\"])\n    fewer -- \"No\" --\u003e resized([\"Places saved\"])\n    act -- \"'Cancel this class…'\" --\u003e credit{\"'Make-up credit for the members'\"}\n    credit -- \"'Yes, give each member a make-up credit'\" --\u003e cancelled\n    credit -- \"'No, only give back the make-up credits booked here'\" --\u003e cancelled", "sources": [], "screens": [{"node": "start", "file": "screens/J11-start.jpg"}, {"node": "move", "file": "screens/J11-move.jpg"}, {"node": "refuse", "file": "screens/J11-refuse.jpg"}, {"node": "nofewer", "file": "screens/J11-nofewer.jpg"}, {"node": "credit", "file": "screens/J11-credit.jpg"}, {"node": "cancelled", "file": "screens/J11-cancelled.jpg"}], "screensNote": ""}, {"id": "J12", "title": "Switch facility", "persona": "everyone", "goal": "A person with roles at several facilities moves between them with one login, and sees only the facility they have chosen.", "status": "partial", "why_critical": ["One login for several facilities, with each facility's data kept apart (constraint 2)", "No end-to-end test covers switching"], "decided": ["One login, many facilities", "PRINCIPLES.md: constraint 2", "PRODUCT/CORE-VIEWS.md: facility switcher", "Navigation by role"], "built": ["src/app (home), src/app/facilities/[facilityId]", "src/messages/en.json: Shell.switchFacility, Home (facilitiesHeading, noFacilities), Facility.yourRoles"], "tests": [], "diagram": "flowchart TD\n    start([\"Person signs in\"]) --\u003e any{\"At any facility?\"}\n    any -- \"No\" --\u003e empty([\"'You are not at any facility yet.'\"])\n    any -- \"Yes\" --\u003e home[\"'Your facilities'\"]\n    bar[\"Facility bar: 'Switch facility'\"] --\u003e home\n    home --\u003e pick[\"Picks a facility\"]\n    pick --\u003e roles[\"'Your roles here' decide the menu\"]\n    roles --\u003e only([\"Sees only this facility's data, and only the details shared with it\"])", "sources": [], "screens": [{"node": "home", "file": "screens/J12-home.jpg"}, {"node": "roles", "file": "screens/J12-roles.jpg"}], "screensNote": ""}, {"id": "J13", "title": "Parent manages a child; a teen gets a login", "persona": "member", "goal": "A parent adds a child to their login and acts for them. From the legal age, the teen gets a linked login and acts alone; at 18 the account becomes independent.", "status": "planned", "why_critical": ["Children's data is handled only with a parent's involvement (constraint 3)", "Parents sign children up themselves (success criterion 3)"], "decided": ["Children are added by a parent; teens can get their own login", "PRINCIPLES.md: constraint 3", "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness", "The parent path for absence notices is open (owner input needed)"], "built": ["src/messages/en.json: Facility.roles.PARENT (role name only)"], "tests": [], "diagram": "flowchart TD\n    start([\"Parent or guardian signed in\"]):::planned --\u003e addc[\"Adds a child to their login\"]:::planned\n    addc --\u003e act[\"Asks to join groups, gives notices and books make-ups for the child\"]:::planned\n    act --\u003e age{\"Child reached the legal age? 16 in Poland, to confirm\"}:::planned\n    age -- \"No\" --\u003e act\n    age -- \"Yes\" --\u003e teen[\"Teen gets their own login, linked to the parent\"]:::planned\n    teen --\u003e own[\"Teen joins groups, gives notices and uses credits alone\"]:::planned\n    own --\u003e sees[\"Parent sees everything; only the parent manages personal details\"]:::planned\n    sees --\u003e adult{\"18th birthday?\"}:::planned\n    adult -- \"Yes\" --\u003e indep([\"Account becomes independent; the link to the parent ends\"]):::planned\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [], "screensNote": ""}, {"id": "J14", "title": "Mark who has paid, per month", "persona": "coordinator", "goal": "Staff or a coordinator mark, for each member, group and month, whether they have paid. The member or parent sees their own mark.", "status": "planned", "why_critical": ["The paid / not-paid mark is the only payment feature in version one (non-goal 2)", "Visible to the member or parent, hidden from coaches without coordinator rights"], "decided": ["Payment status per month, per group", "GOALS.md: staff mark whether members have paid for each month", "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"], "built": [], "tests": [], "diagram": "flowchart TD\n    start([\"Staff member or coordinator opens a group\"]):::planned --\u003e month[\"Chooses a month\"]:::planned\n    month --\u003e mark[\"Marks each member paid or not paid: one mark per whole month\"]:::planned\n    mark --\u003e who{\"Who sees the mark?\"}:::planned\n    who -- \"The member, or the parent of a child\" --\u003e own([\"Sees their own mark\"]):::planned\n    who -- \"A coach without coordinator rights\" --\u003e no([\"Doesn't see it\"]):::planned\n    mark --\u003e nomoney([\"No money is handled; drop-ins and make-ups have no mark\"]):::planned\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [], "screensNote": ""}, {"id": "J15", "title": "See, correct and delete own data", "persona": "everyone", "goal": "Any person, or the parent of a child, sees, corrects or deletes their personal data.", "status": "planned", "why_critical": ["People can see, correct and delete their data (constraint 3, GDPR)", "A GDPR legal review is a dependency before the pilot"], "decided": ["PRINCIPLES.md: constraint 3", "The person can ask for their data, notes included", "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"], "built": [], "tests": [], "diagram": "flowchart TD\n    start([\"Person, or the parent of a child, opens their account\"]):::planned --\u003e what{\"What do they want?\"}:::planned\n    what -- \"See\" --\u003e see[\"Asks for their data, notes included\"]:::planned\n    what -- \"Correct\" --\u003e fix[\"Corrects their details\"]:::planned\n    what -- \"Delete\" --\u003e del[\"Asks for deletion\"]:::planned\n    see --\u003e done([\"Handled under the privacy law where the facility operates\"]):::planned\n    fix --\u003e done\n    del --\u003e done\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [], "screensNote": ""}, {"id": "J16", "title": "Change or end a group", "persona": "coordinator", "goal": "A coordinator changes a group's coaches, times or places, removes a member, or ends the group. The group's coach can change only its level.", "status": "partial", "why_critical": ["The group's coach stays the same unless a coordinator changes it; weekly times must not double-book (constraint 1)", "Ending a group cancels its future classes and requests and can't be undone", "Only the coach's level change has an end-to-end test"], "decided": ["Groups meet weekly; the coach changes only when a coordinator changes it", "The group's coach or a coordinator sets the level", "Weekly-time changes and ending a group", "PHASE-002 AC2: groups with weekly times can be created and changed", "Cancel requests when a group ends", "Members are told of weekly-time changes and ended groups"], "built": ["src/app/facilities/[facilityId]/groups/[groupId], src/app/facilities/[facilityId]/groups/[groupId]/edit", "src/messages/en.json: Groups (edit, setLevel, endGroup, endIntro, problems.capacityBelowMembers), JoinRequests.removed, Notification.groupTimeChanged and groupEnded"], "tests": [{"file": "e2e/groups.spec.ts", "title": "the group's coach changes its level, and nothing else"}], "diagram": "flowchart TD\n    start([\"Opens a group\"]) --\u003e who{\"Who is changing it?\"}\n    who -- \"The group's coach\" --\u003e level[\"'Change the level', nothing else\"]\n    level --\u003e lsaved([\"'Level saved.'\"])\n    who -- \"A coordinator\" --\u003e act{\"What to change?\"}\n    act -- \"'Edit group'\" --\u003e edit[\"Name, level, coaches, capacity, 'Weekly times'\"]\n    edit --\u003e clash{\"Court or coach taken, times overlap, or capacity below the members?\"}\n    clash -- \"Yes\" --\u003e fix[\"Problem shown; not saved\"]\n    fix --\u003e edit\n    clash -- \"No\" --\u003e saved([\"Saved. New weekly time: members stay and get an e-mail; anyone who can't come leaves\"])\n    act -- \"Remove a member\" --\u003e removed([\"'Removed from the group from its next class.'\"])\n    act -- \"'End group…'\" --\u003e endg[\"'Yes, end the group': it can't be undone\"]\n    endg --\u003e ended([\"Future classes and requests cancelled, everyone told; unused credits stay valid\"])", "sources": [], "screens": [{"node": "start", "file": "screens/J16-start.jpg"}, {"node": "level", "file": "screens/J16-level.jpg"}, {"node": "lsaved", "file": "screens/J16-lsaved.jpg"}, {"node": "edit", "file": "screens/J16-edit.jpg"}, {"node": "removed", "file": "screens/J16-removed.jpg", "caption": "After 'Remove Magda Sikora': no message on the screen, and she is still listed"}, {"node": "endg", "file": "screens/J16-endg.jpg"}, {"node": "ended", "file": "screens/J16-ended.jpg"}], "screensNote": ""}, {"id": "J17", "title": "Make up a missed class before the credit expires", "persona": "member", "goal": "A member uses a make-up credit for a class of another group before it expires, by booking a free place or sending a request.", "status": "partial", "why_critical": ["Credits expire on a fixed date and never extend, so expiry must be exact (testing value: make-up credits and their expiry)", "A make-up never takes a place beyond capacity without acceptance (constraint 1)", "Phase 3 AC3 is still open"], "decided": ["Absences are made up in other groups' classes before they expire", "A cancelled class always gives a make-up its credit back", "PHASE-003 AC3 (open): credits are issued, expire, are booked into other groups and follow the cancellation rules", "Make-up credits, including cancelling a make-up by the deadline", "GOALS.md: members make up a class in another group before the absence expires"], "built": ["src/app/facilities/[facilityId]/my-week", "src/messages/en.json: MyWeek (creditsTitle, creditExpires, daysLeft, creditNoClasses, book, sendRequest, cancelMakeUp)"], "tests": [{"file": "e2e/today-and-my-week.spec.ts", "title": "a credit shows its expiry; tapping it lists a class with a free place, and booking it"}], "diagram": "flowchart TD\n    start([\"Credit from an in-time notice, a granted late notice, or a cancelled class\"]) --\u003e list[\"'Make-up credits': 'Missed: …', 'Valid until …'\"]\n    list --\u003e open[\"Taps the credit\"]\n    open --\u003e any{\"A class before it expires with a free place or taking requests?\"}\n    any -- \"No\" --\u003e none([\"'No class before it expires has a free place or takes requests.'\"])\n    any -- \"Yes\" --\u003e pick[\"Classes of other groups at the facility\"]\n    pick --\u003e free{\"Free place?\"}\n    booked([\"'Make-up booked.' Shows as 'Make-up' in 'My week'\"])\n    free -- \"Yes\" --\u003e book[\"'Book'\"]\n    book --\u003e booked\n    free -- \"No\" --\u003e req[\"'Send request': the first place that frees goes to it\"]\n    req --\u003e booked\n    booked --\u003e cancel{\"'Cancel make-up' before the class's notice deadline?\"}\n    cancel -- \"Yes\" --\u003e back([\"Credit returns while still valid\"])\n    cancel -- \"No\" --\u003e used([\"Credit counts as used\"])\n    booked -- \"Facility cancels the class\" --\u003e back", "sources": [], "screens": [{"node": "list", "file": "screens/J17-list.jpg"}, {"node": "pick", "file": "screens/J17-pick.jpg"}, {"node": "booked", "file": "screens/J17-booked.jpg"}, {"node": "back", "file": "screens/J17-back.jpg"}], "screensNote": ""}, {"id": "J18", "title": "Leave a group or withdraw a request", "persona": "member", "goal": "A member leaves a group from its next class, withdraws a waiting request, or reads what happened to their requests.", "status": "partial", "why_critical": ["Leaving frees a place for the next person, so the group list must stay right (success criterion 2)", "No end-to-end test covers leaving or withdrawing"], "decided": ["GOALS.md: members can leave a group", "Requests to join a group", "Anyone who can't make a new time leaves themselves"], "built": ["src/app/facilities/[facilityId]/requests", "src/messages/en.json: JoinRequests (leave, leaveIntro, leaveConfirm, left, withdraw, withdrawn, status)"], "tests": [], "diagram": "flowchart TD\n    start([\"Member opens 'My requests'\"]) --\u003e mine[\"'My groups and requests'\"]\n    mine --\u003e what{\"What to do?\"}\n    what -- \"Leave a group\" --\u003e leave[\"'Leave group…': 'You leave from the group's next class.'\"]\n    leave --\u003e confirm[\"'Yes, leave the group'\"]\n    confirm --\u003e left([\"'You have left the group from its next class.' Past classes keep showing them\"])\n    what -- \"Request still 'Waiting'\" --\u003e withdraw[\"'Withdraw request'\"]\n    withdraw --\u003e wd([\"'Request withdrawn.'\"])\n    what -- \"Request answered\" --\u003e status([\"'Accepted', 'Declined' with 'Reason: …', or 'Cancelled: the group ended'\"])", "sources": [], "screens": [{"node": "mine", "file": "screens/J18-mine.jpg"}, {"node": "status", "file": "screens/J18-status.jpg"}, {"node": "withdraw", "file": "screens/J18-withdraw.jpg"}, {"node": "wd", "file": "screens/J18-wd.jpg", "caption": "Status 'Withdrawn'; the message 'Request withdrawn.' isn't shown"}, {"node": "leave", "file": "screens/J18-leave.jpg"}, {"node": "left", "file": "screens/J18-left.jpg", "caption": "After 'Yes, leave the group': no message on the screen, and the group is still listed"}], "screensNote": ""}, {"id": "J19", "title": "Know when something changes", "persona": "member", "goal": "When a request is answered or a class or group changes, the person affected gets an e-mail in their own language; an SMS too if they opted in.", "status": "partial", "why_critical": ["People trust that a confirmed place is theirs only if they hear about every change (GOALS: members)", "Every notification is in Polish, English and Ukrainian (constraint 5)", "No e-mail provider is connected yet; SMS is in Phase 4"], "decided": ["Notifications by e-mail and SMS; SMS opt-in and paid by the facility", "Moved and cancelled classes notify everyone affected", "PHASE-003 AC6 (done): changes send e-mails through a queue, in the recipient's language", "GOALS.md: members know when something changes, in their own language", "Choose and connect an e-mail provider (backlog)", "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"], "built": ["src/lib/notifications, src/lib/email (development inbox)", "src/messages/en.json: Notification (joinRequestAccepted, joinRequestDeclined, addedToGroup, sessionMoved, sessionCancelled, groupTimeChanged, sessionRequestAccepted, groupEnded)"], "tests": [], "diagram": "flowchart TD\n    change([\"Something changes for a person\"]) --\u003e kind{\"What changed?\"}\n    queue[\"E-mail queued, written in the recipient's language\"]\n    kind -- \"Request answered\" --\u003e r[\"'Your request to join … was accepted' or 'declined'\"]\n    kind -- \"Added by the facility\" --\u003e a[\"'… has added you to …'\"]\n    kind -- \"Class moved or cancelled\" --\u003e s[\"'The class … has moved' or 'is cancelled'\"]\n    kind -- \"Weekly time changed or group ended\" --\u003e g[\"'The weekly time of … has changed' or '… has ended'\"]\n    kind -- \"A freed place for their class request\" --\u003e p[\"'You have a place in … on …'\"]\n    r --\u003e queue\n    a --\u003e queue\n    s --\u003e queue\n    g --\u003e queue\n    p --\u003e queue\n    queue --\u003e provider[\"Sent through the e-mail provider\"]:::planned\n    queue --\u003e sms[\"SMS too, if the person opted in and the facility pays\"]:::planned\n    provider --\u003e read([\"The person reads it in their own language\"])\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [], "screensNote": ""}, {"id": "J20", "title": "Coach keeps notes on a member", "persona": "coach", "goal": "A coach or coordinator writes notes about a member that all coaches and coordinators at the facility can read, but the member doesn't see in the app.", "status": "planned", "why_critical": ["Notes are personal data and stay within the facility (constraints 2 and 3)", "Levels belong to groups, so notes are the only place for a member's progress"], "decided": ["Coaches and coordinators can keep notes on members", "GOALS.md: coaches keep notes on members", "ROADMAP.md, Era 1, Phase 4: Families, Payments and Launch Readiness"], "built": ["src/app/facilities/[facilityId]/today/[sessionId]/people/[personId] (the person screen, without notes)"], "tests": [], "diagram": "flowchart TD\n    start([\"Coach or coordinator opens a member from a class\"]):::planned --\u003e notes[\"The member's notes\"]:::planned\n    notes --\u003e write[\"Writes a note\"]:::planned\n    write --\u003e seen{\"Who reads it?\"}:::planned\n    seen -- \"Coaches and coordinators at this facility\" --\u003e read([\"Read the note\"]):::planned\n    seen -- \"The member or parent\" --\u003e hidden([\"Not shown in the app; they can ask for their data, notes included\"]):::planned\n    notes --\u003e change{\"Edit or delete?\"}:::planned\n    change -- \"The author or any coordinator\" --\u003e edited([\"Note edited or deleted\"]):::planned\n    classDef planned stroke-dasharray: 5 5", "sources": [], "screens": [], "screensNote": ""}], "excluded": [{"item": "Choosing a language", "reason": "Applies to every screen. Covered by e2e/home.spec.ts"}, {"item": "Times in the facility's local time", "reason": "A rule for every screen; shown as a step in J07 and J10"}, {"item": "Each facility's data stays separate", "reason": "Enforced in every journey, not a goal of its own. Covered by e2e/facility-spaces.spec.ts and e2e/sign-in.spec.ts"}, {"item": "Security headers; a plain website that doesn't offer to be installed", "reason": "Nobody's goal. Covered by e2e/home.spec.ts"}, {"item": "Attendance tracking", "reason": "Decided not to build"}, {"item": "Court booking outside groups, online payments, running a facility's whole business", "reason": "Left out of version one on purpose"}, {"item": "Coaches manage their availability", "reason": "Needs a decision: no domain decision, task or code describes it"}, {"item": "Importing a club's member list", "reason": "A later era, with no decision yet"}, {"item": "SMS cost reporting, pilot onboarding", "reason": "Operator work"}, {"item": "Hosting, preview databases, dependency updates, demo data and demo logins", "reason": "Operator tools"}, {"item": "Phone width, three languages and all tests passing on every screen", "reason": "Quality gates for every journey, not goals of their own. Open criteria are named in the journeys they block"}], "generated": "2026-12-02", "screensMeta": {"generated": "2026-12-02", "baseURL": "http://localhost:3000", "device": "Pixel 7"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/12.3.0/mermaid.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const UI = DATA.ui;
+  const STATUS_ORDER = ['built', 'partial', 'planned', 'unknown'];
+  const STATUS_LABEL = { built: UI.built, partial: UI.partial, planned: UI.planned, unknown: UI.unknown };
+  const PERSONA_LABEL = {};
+  DATA.personas.forEach(function (p) { PERSONA_LABEL[p.id] = p.label; });
+
+  function el(tag, props, kids) {
+    const node = document.createElement(tag);
+    Object.entries(props || {}).forEach(function (pair) {
+      const key = pair[0], value = pair[1];
+      if (key === 'text') node.textContent = value;
+      else if (key === 'className') node.className = value;
+      else node.setAttribute(key, value);
+    });
+    (kids || []).forEach(function (kid) { node.append(kid); });
+    return node;
+  }
+
+  function list(items) {
+    const ul = el('ul', {});
+    items.forEach(function (text) { ul.append(el('li', { text: text })); });
+    return ul;
+  }
+
+  function block(label, body) {
+    return el('section', { className: 'block' }, [el('h3', { text: label }), body]);
+  }
+
+  // Header and filters
+  document.getElementById('title').textContent =
+    DATA.project.name ? DATA.project.name + ' · ' + UI.title : UI.title;
+  const decidedCount = DATA.journeys.filter(function (j) { return j.decided.length > 0; }).length;
+  const testedCount = DATA.journeys.filter(function (j) { return j.tests.length > 0; }).length;
+  document.getElementById('meta').textContent =
+    UI.generated + ' ' + DATA.generated + ' · ' + UI.journeys + ': ' + DATA.journeys.length
+    + ' · ' + UI.summaryDecided + ': ' + decidedCount + ' · ' + UI.summaryTested + ': ' + testedCount;
+  if (DATA.journeys.some(function (j) { return j.diagram.indexOf(':::planned') !== -1; })) {
+    const legend = document.getElementById('legend');
+    legend.textContent = UI.plannedStep;
+    legend.hidden = false;
+  }
+  if (DATA.screensMeta) {
+    const screensMeta = document.getElementById('screens-meta');
+    screensMeta.textContent = UI.screensTaken
+      .replace('{date}', DATA.screensMeta.generated || '')
+      .replace('{url}', DATA.screensMeta.baseURL || '')
+      .replace('{device}', DATA.screensMeta.device || '') + ' ' + UI.screensLegend;
+    screensMeta.hidden = false;
+  }
+  document.getElementById('none').textContent = UI.none;
+  const zoomClose = document.getElementById('zoom-close');
+  zoomClose.textContent = UI.close;
+  const zoomPrev = document.getElementById('zoom-prev');
+  const zoomNext = document.getElementById('zoom-next');
+  const zoomCount = document.getElementById('zoom-count');
+  zoomPrev.textContent = UI.previous;
+  zoomNext.textContent = UI.next;
+
+  const state = { persona: 'all', status: 'all', query: '' };
+  const chipBox = document.getElementById('personas');
+  chipBox.setAttribute('role', 'group');
+  chipBox.setAttribute('aria-label', UI.persona);
+
+  function renderChips() {
+    const options = [['all', UI.allPersonas]].concat(DATA.personas.map(function (p) { return [p.id, p.label]; }));
+    chipBox.replaceChildren.apply(chipBox, options.map(function (option) {
+      const button = el('button', { className: 'chip', type: 'button', text: option[1] });
+      button.setAttribute('aria-pressed', String(state.persona === option[0]));
+      button.addEventListener('click', function () {
+        state.persona = option[0];
+        renderChips();
+        applyFilters();
+      });
+      return button;
+    }));
+  }
+
+  const statusSelect = document.getElementById('status');
+  statusSelect.setAttribute('aria-label', UI.status);
+  const statusOptions = [['all', UI.allStatuses]].concat(STATUS_ORDER.map(function (s) { return [s, STATUS_LABEL[s]]; }));
+  statusSelect.replaceChildren.apply(statusSelect, statusOptions.map(function (option) {
+    return el('option', { value: option[0], text: option[1] });
+  }));
+  statusSelect.addEventListener('change', function () {
+    state.status = statusSelect.value;
+    applyFilters();
+  });
+
+  const search = document.getElementById('query');
+  search.placeholder = UI.search;
+  search.setAttribute('aria-label', UI.search);
+  search.addEventListener('input', function () {
+    state.query = search.value;
+    applyFilters();
+  });
+
+  // Cards
+  const dialog = document.getElementById('zoom');
+  const zoomBody = document.getElementById('zoom-body');
+  zoomClose.addEventListener('click', function () { dialog.close(); });
+  let shotView = null;
+
+  function setShotNav(visible) {
+    [zoomPrev, zoomNext, zoomCount].forEach(function (node) { node.hidden = !visible; });
+  }
+
+  function showDiagram(entry) {
+    shotView = null;
+    setShotNav(false);
+    zoomBody.className = 'diagram';
+    zoomBody.innerHTML = entry.svg;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function captionOf(entry, shot) {
+    return shot.caption || entry.captions[shot.node] || shot.node;
+  }
+
+  function showShot(entry, index) {
+    const shots = entry.journey.screens;
+    const n = (index + shots.length) % shots.length;
+    const shot = shots[n];
+    const caption = captionOf(entry, shot);
+    shotView = { entry: entry, index: n };
+    zoomBody.className = '';
+    zoomBody.replaceChildren(el('figure', { className: 'shot' }, [
+      el('img', { src: shot.file, alt: caption }),
+      el('figcaption', { text: entry.journey.id + ' · ' + caption })
+    ]));
+    zoomCount.textContent = UI.screenOf.replace('{n}', String(n + 1)).replace('{total}', String(shots.length));
+    setShotNav(shots.length > 1);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  zoomPrev.addEventListener('click', function () { if (shotView) showShot(shotView.entry, shotView.index - 1); });
+  zoomNext.addEventListener('click', function () { if (shotView) showShot(shotView.entry, shotView.index + 1); });
+  dialog.addEventListener('keydown', function (event) {
+    if (!shotView) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); showShot(shotView.entry, shotView.index - 1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); showShot(shotView.entry, shotView.index + 1); }
+  });
+
+  function listOr(items, empty) {
+    return items.length ? list(items) : el('p', { className: 'muted', text: empty });
+  }
+
+  function detailBlocks(journey, tests) {
+    const blocks = [
+      el('summary', { text: UI.details }),
+      block(UI.whyCritical, list(journey.why_critical)),
+      block(UI.decidedIn, listOr(journey.decided, UI.noDecision)),
+      block(UI.builtIn, listOr(journey.built, UI.notBuilt))
+    ];
+    if (journey.sources.length) blocks.push(block(UI.sources, list(journey.sources)));
+    blocks.push(block(UI.tests, tests));
+    return blocks;
+  }
+
+  function shotsBlock(entry) {
+    const journey = entry.journey;
+    const strip = el('div', { className: 'strip' });
+    entry.thumbs = journey.screens.map(function (shot, index) {
+      const label = el('span', { text: shot.caption || shot.node });
+      const button = el('button', { className: 'thumb', type: 'button' }, [
+        el('img', { src: shot.file, alt: '', loading: 'lazy' }),
+        label
+      ]);
+      button.addEventListener('click', function () { showShot(entry, index); });
+      strip.append(button);
+      return { shot: shot, label: label };
+    });
+    entry.shotCount = el('p', { className: 'muted' });
+    const kids = [el('div', { className: 'shots-head' }, [el('h3', { text: UI.screensTitle }), entry.shotCount]), strip];
+    if (journey.screensNote) kids.push(el('p', { className: 'muted', text: journey.screensNote }));
+    return el('section', { className: 'shots' }, kids);
+  }
+
+  function markShots(entry, renderId) {
+    const index = {};
+    entry.journey.screens.forEach(function (shot, i) { if (!(shot.node in index)) index[shot.node] = i; });
+    const prefix = renderId + '-flowchart-';
+    const nodes = entry.diagram.querySelectorAll('g.node');
+    let matched = 0;
+    nodes.forEach(function (g) {
+      if (!g.id.startsWith(prefix)) return;
+      const nodeId = g.id.slice(prefix.length).replace(/-\d+$/, '');
+      entry.captions[nodeId] = g.textContent.replace(/\s+/g, ' ').trim();
+      if (!(nodeId in index)) return;
+      matched += 1;
+      const shotIndex = index[nodeId];
+      g.classList.add('has-shot');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', UI.screensTitle + ': ' + entry.captions[nodeId]);
+      g.addEventListener('click', function () { showShot(entry, shotIndex); });
+      g.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showShot(entry, shotIndex); }
+      });
+    });
+    (entry.thumbs || []).forEach(function (thumb) { thumb.label.textContent = captionOf(entry, thumb.shot); });
+    if (entry.shotCount) {
+      entry.shotCount.textContent = UI.screensCount
+        .replace('{shots}', String(matched)).replace('{steps}', String(nodes.length));
+    }
+  }
+
+  function buildCard(journey) {
+    const diagram = el('div', { className: 'diagram', role: 'img', 'aria-label': journey.title });
+    const openButton = el('button', { className: 'ghost', type: 'button', text: UI.openFull });
+    const entry = { journey: journey, diagram: diagram, openButton: openButton, svg: null, captions: {}, thumbs: null, shotCount: null };
+    const tests = journey.tests.length
+      ? list(journey.tests.map(function (t) { return t.file + ': ' + t.title; }))
+      : el('p', { className: 'muted', text: UI.noTests });
+    const node = el('article', { className: 'card' }, [
+      el('div', { className: 'card-head' }, [
+        el('span', { text: journey.id }),
+        el('span', { className: 'tag ' + journey.status, text: STATUS_LABEL[journey.status] || journey.status }),
+        el('span', { text: PERSONA_LABEL[journey.persona] || journey.persona }),
+        el('span', {
+          className: journey.decided.length ? 'check' : 'check no',
+          text: journey.decided.length ? UI.decidedYes : UI.decidedNo
+        }),
+        el('span', {
+          className: journey.tests.length ? 'check' : 'check no',
+          text: journey.tests.length ? UI.testedYes : UI.testedNo
+        })
+      ]),
+      el('h2', { text: journey.title }),
+      el('p', { className: 'goal', text: journey.goal }),
+      diagram,
+      el('div', { className: 'card-foot' }, [openButton])
+    ].concat(journey.screens.length ? [shotsBlock(entry)] : [])
+      .concat([el('details', {}, detailBlocks(journey, tests))]));
+    entry.node = node;
+    openButton.addEventListener('click', function () {
+      if (entry.svg) showDiagram(entry);
+    });
+    return entry;
+  }
+
+  const cards = DATA.journeys.map(buildCard);
+  document.getElementById('grid').replaceChildren.apply(
+    document.getElementById('grid'), cards.map(function (c) { return c.node; }));
+
+  function applyFilters() {
+    const q = state.query.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(function (c) {
+      const j = c.journey;
+      const haystack = [j.id, j.title, j.goal, PERSONA_LABEL[j.persona] || ''].join(' ').toLowerCase();
+      const visible = (state.persona === 'all' || state.persona === j.persona)
+        && (state.status === 'all' || state.status === j.status)
+        && (q === '' || haystack.indexOf(q) !== -1);
+      c.node.hidden = !visible;
+      if (visible) shown += 1;
+    });
+    document.getElementById('count').textContent = UI.shown + ': ' + shown + ' / ' + cards.length;
+    document.getElementById('none').hidden = shown > 0;
+  }
+
+  // Diagrams
+  let drawCount = 0;
+  async function draw(entry) {
+    const id = 'cuj-diagram-' + (++drawCount);
+    try {
+      if (typeof mermaid === 'undefined') throw new Error('Mermaid did not load');
+      const result = await mermaid.render(id, entry.journey.diagram);
+      entry.svg = result.svg;
+      entry.diagram.innerHTML = result.svg;
+      if (entry.journey.screens.length) markShots(entry, id);
+    } catch (error) {
+      console.error(entry.journey.id, error);
+      entry.diagram.replaceChildren(el('p', { className: 'diagram-error', text: UI.diagramError }));
+      entry.openButton.hidden = true;
+      ['d' + id, id].forEach(function (stray) {
+        const node = document.getElementById(stray);
+        if (node) node.remove();
+      });
+    }
+  }
+
+  if (DATA.excluded.length) {
+    const excludedList = document.getElementById('excluded-list');
+    document.getElementById('excluded-title').textContent = UI.excludedTitle;
+    document.getElementById('excluded-intro').textContent = UI.excludedIntro;
+    excludedList.replaceChildren.apply(excludedList, DATA.excluded.map(function (x) {
+      const kids = [el('strong', { text: x.item }), el('span', { text: x.reason })];
+      if (x.source) kids.push(el('div', { className: 'muted', text: x.source }));
+      return el('li', {}, kids);
+    }));
+    document.getElementById('excluded').hidden = false;
+  }
+
+  renderChips();
+  applyFilters();
+  if (typeof mermaid !== 'undefined') {
+    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      && document.documentElement.getAttribute('data-theme') !== 'light';
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+  }
+  (async function () {
+    for (const entry of cards) {
+      await draw(entry);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

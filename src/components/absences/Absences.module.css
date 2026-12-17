@@ -1,0 +1,64 @@
+.count {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.withdrawForm {
+  margin: 0;
+}
+
+.withdrawButton {
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.withdrawButton:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.withdrawButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.select {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+}

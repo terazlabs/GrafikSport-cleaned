@@ -1,0 +1,232 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--form-max-width);
+  margin-bottom: var(--space-6);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* A value a person reads at a glance (a time zone, a count): a step above the body text. */
+.value {
+  margin: 0 0 var(--space-2);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+}
+
+.input:focus {
+  border-color: var(--color-brand);
+}
+
+/* The main action of a screen: full width, tall, blue. */
+.button,
+.secondaryButton,
+.dangerButton {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+}
+
+.button:hover {
+  background: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
+}
+
+/* A quieter action: white with a grey outline. */
+.secondaryButton {
+  min-height: var(--touch-target);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+}
+
+.secondaryButton:hover {
+  background: var(--color-page);
+}
+
+/* Destructive actions (ending or cancelling): solid red, but never the first thing on the screen. */
+.dangerButton {
+  color: var(--color-on-danger);
+  background: var(--tone-danger-solid);
+  border: 1px solid var(--tone-danger-solid);
+}
+
+.button:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+/* A link that looks like a button (the main action, or the quieter one next
+   to it): combine with .button or .secondaryButton. */
+.linkButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Several answers to one thing (accept or decline a request): one above the
+   other, each as wide as the form. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.error,
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.9375rem;
+  border-radius: var(--radius);
+  border: 1px solid;
+}
+
+.error {
+  color: var(--tone-danger-text);
+  background: var(--tone-danger-bg);
+  border-color: var(--tone-danger-border);
+}
+
+.notice {
+  color: var(--tone-info-text);
+  background: var(--tone-info-bg);
+  border-color: transparent;
+}
+
+/* The answer above a list whose rows share one form (MembershipChangesForm). */
+.listAnswer:not(:empty) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+/* Links and sub-screens, one per row: a full-width tap target with a chevron,
+   set between hairlines (a list, not a box per row). Side by side on a wide
+   screen, where they sit in a row of their own. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.links > * {
+  flex: 1 1 100%;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--button-height);
+  padding: var(--space-2) var(--space-1);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.links a::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-top: 2px solid var(--color-text-muted);
+  border-right: 2px solid var(--color-text-muted);
+  transform: rotate(45deg);
+}
+
+.links a:hover {
+  background: var(--color-page);
+}
+
+@media (min-width: 48rem) {
+  .links > * {
+    flex: 0 1 auto;
+    min-width: 14rem;
+  }
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.separator::before,
+.separator::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border);
+}
+
+/* A checkbox and its label as one row. The label is the tap target, so it is
+   as tall as a touch target (44 px), not only as tall as its text. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+}
+
+.check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.check label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  cursor: pointer;
+}

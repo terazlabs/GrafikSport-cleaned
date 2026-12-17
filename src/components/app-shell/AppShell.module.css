@@ -1,0 +1,189 @@
+/* Phone-first: one column, full width on phones, wider and centred on desktops
+   (the schedule shows a week across). The header is a plain white bar with a
+   hairline under it: the wordmark in the display face with a court line drawn
+   as its mark, and tap-sized controls. */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* A link home, so it gets a full-height tap area like every other control. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-text);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--color-text);
+}
+
+/* The court line: brand green, as tall as the capitals. */
+.mark {
+  flex: none;
+  color: var(--color-brand);
+}
+
+/* On a narrow phone the court line goes, so the name, the language and the
+   account button fit one row of the header. */
+@media (max-width: 24.99rem) {
+  .mark {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+/* "Sign in" link or "Sign out" button: the same tap-sized control. */
+.account {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-on-brand);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.account:hover {
+  color: var(--color-on-brand);
+  background: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
+}
+
+/* Signing out is an ordinary action: a quiet outlined button, so the blue
+   stays for the screen's own actions. */
+.signOut {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  background: var(--color-page);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+@media (min-width: 48rem) {
+  .main {
+    padding: var(--space-4) var(--space-6) var(--space-6);
+  }
+}
+
+.main:focus {
+  outline: none;
+}
+
+.language {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Safari draws its native select at its own height and ignores min-height,
+   leaving a 23 px target on iPhones. Without the native look the height
+   applies everywhere; the arrow is drawn below instead. */
+.languageSelect {
+  appearance: none;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-2) calc(var(--space-2) + 1rem);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* The select's arrow, in the text colour of the current theme. */
+.language::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.skipLink {
+  position: absolute;
+  left: var(--space-2);
+  top: -100%;
+  z-index: 20;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius);
+}
+
+.skipLink:focus {
+  top: var(--space-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

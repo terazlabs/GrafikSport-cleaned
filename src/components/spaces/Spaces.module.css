@@ -1,0 +1,76 @@
+.list {
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* A message or a form in the row takes the full width, below the name. */
+.space > p,
+.space > form {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  max-width: none;
+}
+
+.space > form {
+  margin-bottom: var(--space-2);
+}
+
+.name {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--touch-target);
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.archived {
+  min-height: var(--touch-target);
+  color: var(--color-text-muted);
+}
+
+/* Two buttons side by side, each taking half the width. */
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.space > .buttons {
+  flex: 1 1 100%;
+}
+
+.buttons > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .name {
+    flex: 1 1 0;
+  }
+
+  .space > .buttons {
+    flex: 0 0 auto;
+  }
+
+  .buttons > button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 7rem;
+  }
+}
